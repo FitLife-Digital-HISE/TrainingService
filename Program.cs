@@ -6,6 +6,12 @@ builder.Services.AddControllers();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
+builder.Services.AddHttpClient<UserServiceClient>(client =>
+{
+// PORT-nr. herunder skal tilpasses jeres eget UserService (se launchSettings
+    client.BaseAddress = new Uri("https://localhost:5002/");
+});
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
