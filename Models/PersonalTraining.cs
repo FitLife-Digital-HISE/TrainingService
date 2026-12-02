@@ -4,16 +4,26 @@ using MongoDB.Bson.Serialization.Attributes;
 
 public class PersonalTraining
 {
+    public PersonalTraining(int id, PtStatus status, int daysPerWeek, DateOnly start, DateOnly end, string location)
+    {
+        Id = id;
+        Status = status;
+        DaysPerWeek = daysPerWeek;
+        Start = start;
+        End = end;
+        Location = location;
+    }
+
     public int Id { get; set; }
     
     [BsonRepresentation(BsonType.String)]
-    public PTStatus Status {get; set;} = PTStatus.Pending;
+    public PtStatus Status {get; set;}
     public int DaysPerWeek { get; set; }
     public DateOnly Start { get; set; }
     public DateOnly End { get; set; }
     public string Location { get; set; }
 
-    public enum PTStatus
+    public enum PtStatus
     {
         Pending,
         Accepted,
