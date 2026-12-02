@@ -20,4 +20,36 @@ public class TrainingRepository : ITrainingRepository
     {
         return await Task.FromResult(_trainings);
     }
+    public async Task<TrainingSession?> Update(int id, TrainingSession trainingSession)
+    {
+        TrainingSession? existingTrainingSession = _trainings
+            .FirstOrDefault(t => t.Id == id);
+
+        if (existingTrainingSession == null)
+        {
+            return null;
+        }
+        existingTrainingSession.PersonalTrainingId = trainingSession.PersonalTrainingId;
+        existingTrainingSession.MemberId = trainingSession.MemberId;
+        existingTrainingSession.Title = trainingSession.Title;
+        existingTrainingSession.Description = trainingSession.Description;
+        existingTrainingSession.Start = trainingSession.Start;
+        existingTrainingSession.End = trainingSession.End;
+        existingTrainingSession.TrainingData = trainingSession.TrainingData;
+
+        return await Task.FromResult(existingTrainingSession);
+    }
+    public async Task<TrainingSession?> Delete(int id)
+    {
+        TrainingSession? trainingSession = _trainings
+            .FirstOrDefault(t => t.Id == id);
+
+        if (trainingSession == null)
+        {
+            return null;
+        }
+        _trainings.Remove(trainingSession);
+        return await Task.FromResult(trainingSession);
+    }
+    
 }

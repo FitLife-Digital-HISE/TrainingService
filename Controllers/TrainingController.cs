@@ -4,11 +4,13 @@ using TrainingService.Repositories;
 
 namespace TrainingService.Controllers;
 
+[ApiController]
+[Route("api/[controller]")]
 public class TrainingController : ControllerBase
 {
-   private TrainingRepository _trainingRepository;
+   private ITrainingRepository _trainingRepository;
 
-   public TrainingController(TrainingRepository trainingRepository)
+   public TrainingController(ITrainingRepository trainingRepository)
    {
       _trainingRepository = trainingRepository;
    }
@@ -38,7 +40,40 @@ public class TrainingController : ControllerBase
       List<TrainingSession> trainingSessions = await _trainingRepository.GetAll();
       return Ok(trainingSessions);
    }
-      
-      
+   
+   
+   
+   [HttpPut("{id}")]
+   public async Task<IActionResult> Update(int id, TrainingSession trainingSession)
+   {
+      if (id != trainingSession.Id)
+      {
+         return BadRequest("Id in URL doesn't match.");
+      }
+
+      TrainingSession? updatedTrainingSession = await _trainingRepository.Update(id, trainingSession);
+
+      if (updatedTrainingSession == null)
+      {
+         return NotFound();
+      }
+
+      return NoContent();
+   }
+   
+   [HttpDelete("{id}")]
+   public async Task<IActionResult> Delete(int id)
+   {
+      var deletedTrainingSession = await _trainingRepository.Delete(id);
+
+      if (deletedTrainingSession == null)
+      {
+         return NotFound();
+      }
+
+      return NoContent();
+   }
+   
+   
       
 }
