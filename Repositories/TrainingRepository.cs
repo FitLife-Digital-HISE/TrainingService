@@ -1,23 +1,71 @@
-﻿using TrainingService.Models;
+﻿
+using MongoDB.Driver;
+using TrainingService.Models;
 
 namespace TrainingService.Repositories;
-public class TrainingRepository : ITrainingRepository
+
+public class TrainingRepositoryMongo : ITrainingRepository
 {
-    private readonly List<TrainingSession> _trainings = new()
+    private IMongoCollection<TrainingSession> _collection;
+
+    public TrainingRepositoryMongo(IConfiguration config)
     {
-        new TrainingSession(1, 1, 101, "Personlig styrketræning", "Fokus på styrke og muskelopbygning", new DateTime(2026, 12, 3, 10, 0, 0), new DateTime(2026, 12, 3, 11, 0, 0), new List<TrainingData>()),
-        new TrainingSession(2, 2, 102, "Konditionstræning", "Fokus på kondition og udholdenhed", new DateTime(2026, 12, 4, 12, 0, 0), new DateTime(2026, 12, 4, 13, 0, 0), new List<TrainingData>()),
-        new TrainingSession(3, 3, 103, "Personlig fitness", "Individuelt træningsprogram med fokus på hele kroppen", new DateTime(2026, 12, 5, 14, 0, 0), new DateTime(2026, 12, 5, 15, 0, 0), new List<TrainingData>()),
-        new TrainingSession(4, 1, 104, "Genoptræning", "Let træning med fokus på mobilitet og stabilitet", new DateTime(2026, 12, 6, 9, 0, 0), new DateTime(2026, 12, 6, 10, 0, 0), new List<TrainingData>())
-    };
+        string? connectionString = config["mongodb:ConnectionString"];
+        string? databaseName = config["mongodb:DatabaseName"];
+
+        MongoClient mongoClient = new MongoClient(connectionString);
+        IMongoDatabase mongoDatabase = mongoClient.GetDatabase(databaseName);
+        _collection = mongoDatabase.GetCollection<TrainingSession>("TrainingSessions");
+    }
 
     public async Task<TrainingSession?> GetById(int id)
-    { 
-        TrainingSession? trainingSession = await Task.FromResult(_trainings.FirstOrDefault(t => t.Id == id));
+    {
+        var filter = Builders<TrainingSession>.Filter.Eq(t => t.Id, id);
+        TrainingSession? trainingSession = await _collection.Find(filter).FirstOrDefaultAsync();
+
         return trainingSession;
     }
+
     public async Task<List<TrainingSession>> GetAll()
     {
-        return await Task.FromResult(_trainings);
+        var filter = Builders<TrainingSession>.Filter.Empty;
+        List<TrainingSession> trainingSessions = await _collection.Find(filter).ToListAsync();
+
+        return trainingSessions;
+    }
+
+    public async Task<TrainingSession> Create(TrainingSession trainingSession)
+    {
+        await _collection.InsertOneAsync(trainingSession);
+        return trainingSession;
+    }
+
+    public async Task<TrainingSession?> Update(int id, TrainingSession trainingSession)
+    {
+        var filter = Builders<TrainingSession>.Filter.Eq(t => t.Id, id);
+        TrainingSession? existingTrainingSession = await _collection.Find(filter).FirstOrDefaultAsync();
+
+        if (existingTrainingSession == null)
+        {
+            return null;
+        }
+        existingTrainingSession.PersonalTrainingId = trainingSession.PersonalTrainingId;
+        existingTrainingSession.MemberId = trainingSession.MemberId;
+        existingTrainingSession.Title = trainingSession.Title;
+        existingTrainingSession.Description = trainingSession.Description;
+        existingTrainingSession.Start = trainingSession.Start;
+        existingTrainingSession.End = trainingSession.End;
+        existingTrainingSession.TrainingData = trainingSession.TrainingData;
+
+        await _collection.ReplaceOneAsync(filter, existingTrainingSession);
+        return existingTrainingSession;
+    }
+
+    public async Task<TrainingSession?> Delete(int id)
+    {
+        var filter = Builders<TrainingSession>.Filter.Eq(t => t.Id, id);
+        TrainingSession? trainingSession = await _collection.FindOneAndDeleteAsync(filter);
+
+        return trainingSession;
     }
 }
