@@ -41,7 +41,13 @@ public class TrainingController : ControllerBase
       return Ok(trainingSessions);
    }
    
-   
+   [HttpPost]
+   public async Task<ActionResult<TrainingSession>> Create(TrainingSession trainingSession)
+   {
+      TrainingSession createdTrainingSession = await _trainingRepository.Create(trainingSession);
+
+      return Ok(createdTrainingSession);
+   }
    
    [HttpPut("{id}")]
    public async Task<IActionResult> Update(int id, TrainingSession trainingSession)
