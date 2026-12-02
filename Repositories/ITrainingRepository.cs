@@ -1,9 +1,9 @@
 ﻿using TrainingService.Models;
 
-namespace TrainingService.Controllers;
+namespace TrainingService.Repositories;
 
 public interface ITrainingRepository
 {
-    Task<TrainingSession> GetById(int id);
+    Task<TrainingSession?> GetById(int id);
     Task<List<TrainingSession>> GetAll();
 }
