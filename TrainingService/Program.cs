@@ -2,6 +2,7 @@ using TrainingService.Clients;
 using TrainingService.Repositories;
 using NLog;
 using NLog.Web;
+using Scalar.AspNetCore;
 
 var logger = NLog.LogManager.Setup().LoadConfigurationFromAppSettings().GetCurrentClassLogger();
 logger.Debug("start TraningService");
@@ -32,7 +33,10 @@ var app = builder.Build();
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
+// 1. Lav OpenAPI endepunkt (defaults to /openapi/v1.json)
     app.MapOpenApi();
+// 2. Start Scalar webUI (default: /scalar/v1)
+    app.MapScalarApiReference();
 }
 
 app.UseHttpsRedirection();
