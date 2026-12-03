@@ -9,20 +9,29 @@ namespace TrainingService.Controllers;
 public class TrainingController : ControllerBase
 {
    private ITrainingRepository _trainingRepository;
+   private readonly ILogger<TrainingController> _logger;
 
-   public TrainingController(ITrainingRepository trainingRepository)
+   public TrainingController(ILogger<TrainingController> logger, ITrainingRepository trainingRepository)
    {
       _trainingRepository = trainingRepository;
+      _logger = logger;
+      
+      var hostName = System.Net.Dns.GetHostName();
+      var ips = System.Net.Dns.GetHostAddresses(hostName);
+      var _ipaddr = ips.First().MapToIPv4().ToString();
+      _logger.LogInformation(1, $"TrainingService responding from {_ipaddr}");
    }
 
    [HttpGet("{id}")]
    public async Task<ActionResult<TrainingSession?>> GetById(int id)
    {
+      _logger.LogInformation("Getting training session: {Id}", id);
       try
       {
          var trainingSession = await _trainingRepository.GetById(id);
          if (trainingSession == null)
          {
+            _logger.LogWarning("Training session with ID {Id} was not found", id);
             return NotFound();
          }
 
@@ -30,7 +39,7 @@ public class TrainingController : ControllerBase
       }
       catch (Exception ex)
       {
-         Console.WriteLine(ex.Message);
+         _logger.LogError(ex, "Error getting training session with ID {Id}", id);
          return BadRequest();
       }
    }
@@ -38,6 +47,8 @@ public class TrainingController : ControllerBase
    public async Task<ActionResult<IEnumerable<TrainingSession>>> GetAll()
    {
       List<TrainingSession> trainingSessions = await _trainingRepository.GetAll();
+      
+      _logger.LogInformation("Retrieved {Count} training sessions", trainingSessions.Count);
       return Ok(trainingSessions);
    }
    
@@ -46,6 +57,7 @@ public class TrainingController : ControllerBase
    {
       TrainingSession createdTrainingSession = await _trainingRepository.Create(trainingSession);
 
+      _logger.LogInformation("Training session {Id} was created", createdTrainingSession.Id);
       return Ok(createdTrainingSession);
    }
    
@@ -54,6 +66,7 @@ public class TrainingController : ControllerBase
    {
       if (id != trainingSession.Id)
       {
+         _logger.LogWarning("ID in URL does not match training session ID");
          return BadRequest("Id in URL doesn't match.");
       }
 
@@ -61,9 +74,10 @@ public class TrainingController : ControllerBase
 
       if (updatedTrainingSession == null)
       {
+         _logger.LogWarning("Training session with ID {Id} was not found", id);
          return NotFound();
       }
-
+      _logger.LogInformation("Training session with ID {Id} was updated", id);
       return NoContent();
    }
    
@@ -74,9 +88,10 @@ public class TrainingController : ControllerBase
 
       if (deletedTrainingSession == null)
       {
+         _logger.LogWarning("Training session with ID {Id} was not found", id);
          return NotFound();
       }
-
+      _logger.LogInformation("Training session with ID {Id} was deleted", id);
       return NoContent();
    }
    
