@@ -46,55 +46,92 @@ public class TrainingController : ControllerBase
    [HttpGet]
    public async Task<ActionResult<IEnumerable<TrainingSession>>> GetAll()
    {
-      List<TrainingSession> trainingSessions = await _trainingRepository.GetAll();
-      
-      _logger.LogInformation("Retrieved {Count} training sessions", trainingSessions.Count);
-      return Ok(trainingSessions);
+      _logger.LogInformation("Getting all training sessions");
+      try
+      {
+         List<TrainingSession> trainingSessions = await _trainingRepository.GetAll();
+
+         _logger.LogInformation("Retrieved {Count} training sessions", trainingSessions.Count);
+         return Ok(trainingSessions);
+      }
+      catch (Exception ex)
+      {
+         _logger.LogError(ex, "Error getting training sessions");
+         return BadRequest();
+      }
    }
    
    [HttpPost]
    public async Task<ActionResult<TrainingSession>> Create(TrainingSession trainingSession)
    {
-      TrainingSession createdTrainingSession = await _trainingRepository.Create(trainingSession);
+      try
+      {
+         TrainingSession createdTrainingSession = await _trainingRepository.Create(trainingSession);
 
-      _logger.LogInformation("Training session {Id} was created", createdTrainingSession.Id);
-      return Ok(createdTrainingSession);
+         _logger.LogInformation("Training session {Id} was created", createdTrainingSession.Id);
+
+         return Ok(createdTrainingSession);
+      }
+      catch (Exception ex)
+      {
+         _logger.LogError(ex, "Error creating training session");
+         return StatusCode(500);
+      }
    }
    
    [HttpPut("{id}")]
    public async Task<IActionResult> Update(int id, TrainingSession trainingSession)
    {
-      if (id != trainingSession.Id)
+      _logger.LogInformation("Updating training session: {Id}", id);
+      try
       {
-         _logger.LogWarning("ID in URL does not match training session ID");
-         return BadRequest("Id in URL doesn't match.");
+         if (id != trainingSession.Id)
+         {
+            _logger.LogWarning("ID in URL does not match training session ID");
+            return BadRequest("Id in URL doesn't match.");
+         }
+
+         TrainingSession? updatedTrainingSession = await _trainingRepository.Update(id, trainingSession);
+
+         if (updatedTrainingSession == null)
+         {
+            _logger.LogWarning("Training session with ID {Id} was not found", id);
+            return NotFound();
+         }
+
+         _logger.LogInformation("Training session with ID {Id} was updated", id);
+         return NoContent();
       }
-
-      TrainingSession? updatedTrainingSession = await _trainingRepository.Update(id, trainingSession);
-
-      if (updatedTrainingSession == null)
+      catch (Exception ex)
       {
-         _logger.LogWarning("Training session with ID {Id} was not found", id);
-         return NotFound();
+         _logger.LogError(ex, "Error updating training session with ID {Id}", id);
+         return BadRequest();
       }
-      _logger.LogInformation("Training session with ID {Id} was updated", id);
-      return NoContent();
    }
    
    [HttpDelete("{id}")]
    public async Task<IActionResult> Delete(int id)
    {
-      var deletedTrainingSession = await _trainingRepository.Delete(id);
-
-      if (deletedTrainingSession == null)
+      _logger.LogInformation("Deleting training session: {Id}", id);
+      try
       {
-         _logger.LogWarning("Training session with ID {Id} was not found", id);
-         return NotFound();
+         var deletedTrainingSession = await _trainingRepository.Delete(id);
+
+         if (deletedTrainingSession == null)
+         {
+            _logger.LogWarning("Training session with ID {Id} was not found", id);
+            return NotFound();
+         }
+
+         _logger.LogInformation("Training session with ID {Id} was deleted", id);
+         return NoContent();
       }
-      _logger.LogInformation("Training session with ID {Id} was deleted", id);
-      return NoContent();
+      catch (Exception ex)
+      {
+         _logger.LogError(ex, "Error deleting training session with ID {Id}", id);
+         return BadRequest();
+      }
    }
-   
    
       
 }
