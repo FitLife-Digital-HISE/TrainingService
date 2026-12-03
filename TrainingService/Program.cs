@@ -17,11 +17,24 @@ builder.Services.AddControllers();
 builder.Services.AddScoped<ITrainingRepository, TrainingRepositoryMock>();
 
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
-builder.Services.AddOpenApi();
+    builder.Services.AddOpenApi(options =>
+    {
+        options.AddDocumentTransformer((document, context, cancellationToken) =>
+        {
+            document.Info = new()
+            {
+                Title = "FitLife TrainingService API",
+                Version = "1.0.0",
+                Description = "API for managing training sessions and training data."
+            };
+
+            return Task.CompletedTask;
+        });
+    });
 
 builder.Services.AddHttpClient<UserServiceClient>(client =>
 {
-// PORT-nr. herunder skal tilpasses jeres eget UserService (se launchSettings
+// PORT-nr.tilpasses til UserService
     client.BaseAddress = new Uri("https://localhost:5002/");
 });
 
