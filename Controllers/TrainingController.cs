@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Mvc;
+using System.Diagnostics;
 using TrainingService.Models;
 using TrainingService.Repositories;
 
@@ -13,6 +14,20 @@ public class TrainingController : ControllerBase
    public TrainingController(ITrainingRepository trainingRepository)
    {
       _trainingRepository = trainingRepository;
+   }
+   
+   [HttpGet("version")]
+   public IActionResult GetVersion()
+   {
+      var version = FileVersionInfo
+         .GetVersionInfo(typeof(Program).Assembly.Location)
+         .ProductVersion;
+
+      return Ok(new
+      {
+         Service = "TrainingService",
+         Version = version
+      });
    }
 
    [HttpGet("{id}")]
