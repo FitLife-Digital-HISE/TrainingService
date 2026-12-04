@@ -47,8 +47,7 @@ public class TrainingRepositoryMock : ITrainingRepository
     }
     public async Task<TrainingSession?> Delete(int id)
     {
-        TrainingSession? trainingSession = _trainings
-            .FirstOrDefault(t => t.Id == id);
+        TrainingSession? trainingSession = _trainings.FirstOrDefault(t => t.Id == id);
 
         if (trainingSession == null)
         {

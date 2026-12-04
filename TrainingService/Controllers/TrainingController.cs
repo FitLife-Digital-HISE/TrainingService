@@ -22,7 +22,7 @@ public class TrainingController : ControllerBase
       _logger.LogInformation(1, $"TrainingService responding from {_ipaddr}");
    }
 
-   [HttpGet("{id}")]
+   [HttpGet("{id:int}")]
    public async Task<ActionResult<TrainingSession?>> GetById(int id)
    {
       _logger.LogInformation("Getting training session: {Id}", id);
@@ -79,7 +79,7 @@ public class TrainingController : ControllerBase
       }
    }
    
-   [HttpPut("{id}")]
+   [HttpPut("{id:int}")]
    public async Task<IActionResult> Update(int id, TrainingSession trainingSession)
    {
       _logger.LogInformation("Updating training session: {Id}", id);
@@ -109,7 +109,7 @@ public class TrainingController : ControllerBase
       }
    }
    
-   [HttpDelete("{id}")]
+   [HttpDelete("{id:int}")]
    public async Task<IActionResult> Delete(int id)
    {
       _logger.LogInformation("Deleting training session: {Id}", id);
