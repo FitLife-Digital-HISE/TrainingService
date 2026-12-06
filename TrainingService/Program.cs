@@ -15,6 +15,8 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
 builder.Services.AddScoped<ITrainingSessionRepository, TrainingSessionRepository>();
+builder.Services.AddScoped<IPersonalTrainingRepository, PersonalTrainingRepository>();
+builder.Services.AddScoped<ITrainingDataRepository, TrainingDataRepository>();
 
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
     builder.Services.AddOpenApi(options =>
