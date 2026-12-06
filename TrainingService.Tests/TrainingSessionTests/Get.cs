@@ -23,8 +23,7 @@ public sealed class GetTrainingSession
         "Strength Training",
         "Upper body workout",
         new DateTime(2026, 12, 3, 10, 0, 0),
-        new DateTime(2026, 12, 3, 11, 0, 0),
-        new List<TrainingData>()
+        new DateTime(2026, 12, 3, 11, 0, 0)
     );
 
     // Common setup for all tests
