@@ -4,11 +4,11 @@ using TrainingService.Models;
 
 namespace TrainingService.Repositories;
 
-public class TrainingRepositoryMongo : ITrainingRepository
+public class TrainingSessionRepository : ITrainingSessionRepository
 {
     private IMongoCollection<TrainingSession> _collection;
 
-    public TrainingRepositoryMongo(IConfiguration config)
+    public TrainingSessionRepository(IConfiguration config)
     {
         string? connectionString = config["mongodb:ConnectionString"];
         string? databaseName = config["mongodb:DatabaseName"];
@@ -55,7 +55,6 @@ public class TrainingRepositoryMongo : ITrainingRepository
         existingTrainingSession.Description = trainingSession.Description;
         existingTrainingSession.Start = trainingSession.Start;
         existingTrainingSession.End = trainingSession.End;
-        existingTrainingSession.TrainingData = trainingSession.TrainingData;
 
         await _collection.ReplaceOneAsync(filter, existingTrainingSession);
         return existingTrainingSession;

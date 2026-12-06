@@ -10,9 +10,9 @@ namespace TrainingServiceTests;
 [TestClass]
 public sealed class UpdateTrainingSession
 {
-    private Mock<ITrainingRepository> _mockRepository;
-    private Mock<ILogger<TrainingController>> _mockLogger;
-    private TrainingController _controller;
+    private Mock<ITrainingSessionRepository> _mockRepository;
+    private Mock<ILogger<TrainingSessionController>> _mockLogger;
+    private TrainingSessionController _trainingSessionController;
 
     private int trainingSessionId = 1;
 
@@ -31,10 +31,10 @@ public sealed class UpdateTrainingSession
     [TestInitialize]
     public void Setup()
     {
-        _mockRepository = new Mock<ITrainingRepository>();
-        _mockLogger = new Mock<ILogger<TrainingController>>();
+        _mockRepository = new Mock<ITrainingSessionRepository>();
+        _mockLogger = new Mock<ILogger<TrainingSessionController>>();
 
-        _controller = new TrainingController(_mockLogger.Object, _mockRepository.Object);
+        _trainingSessionController = new TrainingSessionController(_mockLogger.Object, _mockRepository.Object);
     }
 
     [TestMethod]
@@ -44,7 +44,7 @@ public sealed class UpdateTrainingSession
         _mockRepository.Setup(r => r.Update(trainingSessionId, trainingSession)).ReturnsAsync(trainingSession);
 
         // Act
-        var result = await _controller.Update(trainingSessionId, trainingSession);
+        var result = await _trainingSessionController.Update(trainingSessionId, trainingSession);
 
         // Assert
         Assert.IsInstanceOfType(result, typeof(NoContentResult));
@@ -57,7 +57,7 @@ public sealed class UpdateTrainingSession
         _mockRepository.Setup(r => r.Update(trainingSessionId, trainingSession)).ReturnsAsync((TrainingSession?)null);
 
         // Act
-        var result = await _controller.Update(trainingSessionId, trainingSession);
+        var result = await _trainingSessionController.Update(trainingSessionId, trainingSession);
 
         // Assert
         Assert.IsInstanceOfType(result, typeof(NotFoundResult));
@@ -70,7 +70,7 @@ public sealed class UpdateTrainingSession
         int wrongId = 2;
 
         // Act
-        var result = await _controller.Update(wrongId, trainingSession);
+        var result = await _trainingSessionController.Update(wrongId, trainingSession);
 
         // Assert
         Assert.IsInstanceOfType(result, typeof(BadRequestObjectResult));
@@ -85,7 +85,7 @@ public sealed class UpdateTrainingSession
         _mockRepository.Setup(r => r.Update(trainingSessionId, trainingSession)).ThrowsAsync(new Exception("Database error"));
 
         // Act
-        var result = await _controller.Update(trainingSessionId, trainingSession);
+        var result = await _trainingSessionController.Update(trainingSessionId, trainingSession);
 
         // Assert
         Assert.IsInstanceOfType(result, typeof(BadRequestResult));
@@ -98,7 +98,7 @@ public sealed class UpdateTrainingSession
         _mockRepository.Setup(r => r.Update(trainingSessionId, trainingSession)).ReturnsAsync(trainingSession);
 
         // Act
-        await _controller.Update(trainingSessionId, trainingSession);
+        await _trainingSessionController.Update(trainingSessionId, trainingSession);
 
         // Assert
         _mockRepository.Verify(r => r.Update(trainingSessionId, trainingSession), Times.Once);

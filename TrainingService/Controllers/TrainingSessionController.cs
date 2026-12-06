@@ -7,14 +7,14 @@ namespace TrainingService.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-public class TrainingController : ControllerBase
+public class TrainingSessionController : ControllerBase
 {
-   private ITrainingRepository _trainingRepository;
-   private readonly ILogger<TrainingController> _logger;
+   private ITrainingSessionRepository _trainingSessionRepository;
+   private readonly ILogger<TrainingSessionController> _logger;
 
-   public TrainingController(ILogger<TrainingController> logger, ITrainingRepository trainingRepository)
+   public TrainingSessionController(ILogger<TrainingSessionController> logger, ITrainingSessionRepository trainingSessionRepository)
    {
-      _trainingRepository = trainingRepository;
+      _trainingSessionRepository = trainingSessionRepository;
       _logger = logger;
       
       var hostName = System.Net.Dns.GetHostName();
@@ -28,7 +28,7 @@ public class TrainingController : ControllerBase
    {
       var properties = new Dictionary<string, string>();
 
-      properties.Add("service", "User Service");
+      properties.Add("service", "Training Service");
 
       var version = FileVersionInfo.GetVersionInfo(
          typeof(Program).Assembly.Location
@@ -65,7 +65,7 @@ public class TrainingController : ControllerBase
       _logger.LogInformation("Getting training session: {Id}", id);
       try
       {
-         var trainingSession = await _trainingRepository.GetById(id);
+         var trainingSession = await _trainingSessionRepository.GetById(id);
          if (trainingSession == null)
          {
             _logger.LogWarning("Training session with ID {Id} was not found", id);
@@ -86,7 +86,7 @@ public class TrainingController : ControllerBase
       _logger.LogInformation("Getting all training sessions");
       try
       {
-         List<TrainingSession> trainingSessions = await _trainingRepository.GetAll();
+         List<TrainingSession> trainingSessions = await _trainingSessionRepository.GetAll();
 
          _logger.LogInformation("Retrieved {Count} training sessions", trainingSessions.Count);
          return Ok(trainingSessions);
@@ -103,7 +103,7 @@ public class TrainingController : ControllerBase
    {
       try
       {
-         TrainingSession createdTrainingSession = await _trainingRepository.Create(trainingSession);
+         TrainingSession createdTrainingSession = await _trainingSessionRepository.Create(trainingSession);
 
          _logger.LogInformation("Training session {Id} was created", createdTrainingSession.Id);
 
@@ -128,7 +128,7 @@ public class TrainingController : ControllerBase
             return BadRequest("Id in URL doesn't match.");
          }
 
-         TrainingSession? updatedTrainingSession = await _trainingRepository.Update(id, trainingSession);
+         TrainingSession? updatedTrainingSession = await _trainingSessionRepository.Update(id, trainingSession);
 
          if (updatedTrainingSession == null)
          {
@@ -152,7 +152,7 @@ public class TrainingController : ControllerBase
       _logger.LogInformation("Deleting training session: {Id}", id);
       try
       {
-         var deletedTrainingSession = await _trainingRepository.Delete(id);
+         var deletedTrainingSession = await _trainingSessionRepository.Delete(id);
 
          if (deletedTrainingSession == null)
          {

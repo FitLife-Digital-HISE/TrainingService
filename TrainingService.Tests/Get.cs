@@ -10,9 +10,9 @@ namespace TrainingServiceTests;
 [TestClass]
 public sealed class GetTrainingSession
 {
-    private Mock<ITrainingRepository> _mockRepository;
-    private Mock<ILogger<TrainingController>> _mockLogger;
-    private TrainingController _controller;
+    private Mock<ITrainingSessionRepository> _mockRepository;
+    private Mock<ILogger<TrainingSessionController>> _mockLogger;
+    private TrainingSessionController _trainingSessionController;
 
     private int trainingSessionId = 1;
 
@@ -31,10 +31,10 @@ public sealed class GetTrainingSession
     [TestInitialize]
     public void Setup()
     {
-        _mockRepository = new Mock<ITrainingRepository>();
-        _mockLogger = new Mock<ILogger<TrainingController>>();
+        _mockRepository = new Mock<ITrainingSessionRepository>();
+        _mockLogger = new Mock<ILogger<TrainingSessionController>>();
 
-        _controller = new TrainingController(_mockLogger.Object, _mockRepository.Object);
+        _trainingSessionController = new TrainingSessionController(_mockLogger.Object, _mockRepository.Object);
     }
 
     // GetById tests
@@ -46,7 +46,7 @@ public sealed class GetTrainingSession
         _mockRepository.Setup(r => r.GetById(trainingSessionId)).ReturnsAsync(trainingSession);
 
         // Act
-        var result = await _controller.GetById(trainingSessionId);
+        var result = await _trainingSessionController.GetById(trainingSessionId);
 
         // Assert
         Assert.IsInstanceOfType(result.Result, typeof(OkObjectResult));
@@ -59,7 +59,7 @@ public sealed class GetTrainingSession
         _mockRepository.Setup(r => r.GetById(trainingSessionId)).ReturnsAsync(trainingSession);
 
         // Act
-        var result = await _controller.GetById(trainingSessionId);
+        var result = await _trainingSessionController.GetById(trainingSessionId);
 
         // Assert
         var okResult = result.Result as OkObjectResult;
@@ -75,7 +75,7 @@ public sealed class GetTrainingSession
         _mockRepository.Setup(r => r.GetById(trainingSessionId)).ReturnsAsync((TrainingSession?)null);
 
         // Act
-        var result = await _controller.GetById(trainingSessionId);
+        var result = await _trainingSessionController.GetById(trainingSessionId);
 
         // Assert
         Assert.IsInstanceOfType(result.Result, typeof(NotFoundResult));
@@ -88,7 +88,7 @@ public sealed class GetTrainingSession
         _mockRepository.Setup(r => r.GetById(trainingSessionId)).ThrowsAsync(new Exception("Database error"));
 
         // Act
-        var result = await _controller.GetById(trainingSessionId);
+        var result = await _trainingSessionController.GetById(trainingSessionId);
 
         // Assert
         Assert.IsInstanceOfType(result.Result, typeof(BadRequestResult));
@@ -101,7 +101,7 @@ public sealed class GetTrainingSession
         _mockRepository.Setup(r => r.GetById(trainingSessionId)).ReturnsAsync(trainingSession);
 
         // Act
-        await _controller.GetById(trainingSessionId);
+        await _trainingSessionController.GetById(trainingSessionId);
 
         // Assert
         _mockRepository.Verify(r => r.GetById(trainingSessionId), Times.Once);
@@ -116,7 +116,7 @@ public sealed class GetTrainingSession
         _mockRepository.Setup(r => r.GetAll()).ReturnsAsync(new List<TrainingSession> { trainingSession });
 
         // Act
-        var result = await _controller.GetAll();
+        var result = await _trainingSessionController.GetAll();
 
         // Assert
         Assert.IsInstanceOfType(result.Result, typeof(OkObjectResult));
@@ -131,7 +131,7 @@ public sealed class GetTrainingSession
         _mockRepository.Setup(r => r.GetAll()).ReturnsAsync(trainingSessions);
 
         // Act
-        var result = await _controller.GetAll();
+        var result = await _trainingSessionController.GetAll();
 
         // Assert
         var okResult = result.Result as OkObjectResult;
@@ -147,7 +147,7 @@ public sealed class GetTrainingSession
         _mockRepository.Setup(r => r.GetAll()).ReturnsAsync(new List<TrainingSession>());
 
         // Act
-        var result = await _controller.GetAll();
+        var result = await _trainingSessionController.GetAll();
 
         // Assert
         var okResult = result.Result as OkObjectResult;
@@ -167,7 +167,7 @@ public sealed class GetTrainingSession
         _mockRepository.Setup(r => r.GetAll()).ThrowsAsync(new Exception("Database error"));
 
         // Act
-        var result = await _controller.GetAll();
+        var result = await _trainingSessionController.GetAll();
 
         // Assert
         Assert.IsInstanceOfType(result.Result, typeof(BadRequestResult));
@@ -180,7 +180,7 @@ public sealed class GetTrainingSession
         _mockRepository.Setup(r => r.GetAll()).ReturnsAsync(new List<TrainingSession>());
 
         // Act
-        await _controller.GetAll();
+        await _trainingSessionController.GetAll();
 
         // Assert
         _mockRepository.Verify(r => r.GetAll(), Times.Once);

@@ -2,7 +2,7 @@
 
 namespace TrainingService.Repositories;
 
-public interface ITrainingRepository
+public interface ITrainingSessionRepository
 {
     Task<TrainingSession?> GetById(int id);
     Task<List<TrainingSession>> GetAll();
