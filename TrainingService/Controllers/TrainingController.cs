@@ -28,7 +28,7 @@ public class TrainingController : ControllerBase
    {
       var properties = new Dictionary<string, string>();
 
-      properties.Add("service", "User Service");
+      properties.Add("service", "Training Service");
 
       var version = FileVersionInfo.GetVersionInfo(
          typeof(Program).Assembly.Location
