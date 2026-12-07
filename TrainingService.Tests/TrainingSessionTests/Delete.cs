@@ -10,9 +10,9 @@ namespace TrainingServiceTests;
 [TestClass]
 public sealed class DeleteTrainingSession
 {
-    private Mock<ITrainingRepository> _mockRepository;
-    private Mock<ILogger<TrainingController>> _mockLogger;
-    private TrainingController _controller;
+    private Mock<ITrainingSessionRepository> _mockRepository;
+    private Mock<ILogger<TrainingSessionController>> _mockLogger;
+    private TrainingSessionController _trainingSessionController;
 
     private int trainingSessionId = 1;
 
@@ -23,18 +23,17 @@ public sealed class DeleteTrainingSession
         "Strength Training",
         "Upper body workout",
         new DateTime(2026, 12, 3, 10, 0, 0),
-        new DateTime(2026, 12, 3, 11, 0, 0),
-        new List<TrainingData>()
+        new DateTime(2026, 12, 3, 11, 0, 0)
     );
 
     // Common setup for all tests
     [TestInitialize]
     public void Setup()
     {
-        _mockRepository = new Mock<ITrainingRepository>();
-        _mockLogger = new Mock<ILogger<TrainingController>>();
+        _mockRepository = new Mock<ITrainingSessionRepository>();
+        _mockLogger = new Mock<ILogger<TrainingSessionController>>();
 
-        _controller = new TrainingController(_mockLogger.Object, _mockRepository.Object);
+        _trainingSessionController = new TrainingSessionController(_mockLogger.Object, _mockRepository.Object);
     }
 
     [TestMethod]
@@ -44,7 +43,7 @@ public sealed class DeleteTrainingSession
         _mockRepository.Setup(r => r.Delete(trainingSessionId)).ReturnsAsync(trainingSession);
 
         // Act
-        var result = await _controller.Delete(trainingSessionId);
+        var result = await _trainingSessionController.Delete(trainingSessionId);
 
         // Assert
         Assert.IsInstanceOfType(result, typeof(NoContentResult));
@@ -57,7 +56,7 @@ public sealed class DeleteTrainingSession
         _mockRepository.Setup(r => r.Delete(trainingSessionId)).ReturnsAsync((TrainingSession?)null);
 
         // Act
-        var result = await _controller.Delete(trainingSessionId);
+        var result = await _trainingSessionController.Delete(trainingSessionId);
 
         // Assert
         Assert.IsInstanceOfType(result, typeof(NotFoundResult));
@@ -70,7 +69,7 @@ public sealed class DeleteTrainingSession
         _mockRepository.Setup(r => r.Delete(trainingSessionId)).ThrowsAsync(new Exception("Database error"));
 
         // Act
-        var result = await _controller.Delete(trainingSessionId);
+        var result = await _trainingSessionController.Delete(trainingSessionId);
 
         // Assert
         Assert.IsInstanceOfType(result, typeof(BadRequestResult));
@@ -83,7 +82,7 @@ public sealed class DeleteTrainingSession
         _mockRepository.Setup(r => r.Delete(trainingSessionId)).ReturnsAsync(trainingSession);
 
         // Act
-        await _controller.Delete(trainingSessionId);
+        await _trainingSessionController.Delete(trainingSessionId);
 
         // Assert
         _mockRepository.Verify(r => r.Delete(trainingSessionId), Times.Once);

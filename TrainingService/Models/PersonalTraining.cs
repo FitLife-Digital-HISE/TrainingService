@@ -4,10 +4,12 @@ using MongoDB.Bson.Serialization.Attributes;
 
 public class PersonalTraining
 {
-    public PersonalTraining(int id, PtStatus status, int daysPerWeek, DateOnly start, DateOnly end, string location)
+    public PersonalTraining(int id, PtStatus status, int memberId, int coachId, int daysPerWeek, DateOnly start, DateOnly end, string location)
     {
         Id = id;
         Status = status;
+        MemberId = memberId;
+        CoachId = coachId;
         DaysPerWeek = daysPerWeek;
         Start = start;
         End = end;
@@ -18,6 +20,9 @@ public class PersonalTraining
     
     [BsonRepresentation(BsonType.String)]
     public PtStatus Status {get; set;}
+    
+    public int MemberId {get; set;}
+    public int CoachId {get; set;}
     public int DaysPerWeek { get; set; }
     public DateOnly Start { get; set; }
     public DateOnly End { get; set; }
