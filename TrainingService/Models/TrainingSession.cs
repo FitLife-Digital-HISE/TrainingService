@@ -6,6 +6,7 @@ public class TrainingSession
     {
         Id = id;
         PersonalTrainingId = personalTrainingId;
+        MemberId = memberId;
         Title = title;
         Description = description;
         Start = start;

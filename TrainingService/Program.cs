@@ -3,6 +3,7 @@ using TrainingService.Repositories;
 using NLog;
 using NLog.Web;
 using Scalar.AspNetCore;
+using TrainingService.Messaging;
 
 var logger = NLog.LogManager.Setup().LoadConfigurationFromAppSettings().GetCurrentClassLogger();
 logger.Debug("start TraningService");
@@ -42,6 +43,9 @@ builder.Services.AddHttpClient<UserServiceClient>(client =>
 
 builder.Logging.ClearProviders();
 builder.Host.UseNLog();
+
+builder.Services.AddSingleton<RabbitMqConnection>();
+builder.Services.AddHostedService<RabbitMqConsumer>();
 
 var app = builder.Build();
 
