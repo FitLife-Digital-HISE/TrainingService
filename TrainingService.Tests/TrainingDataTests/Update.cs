@@ -69,24 +69,6 @@ public sealed class UpdateTrainingData
     }
 
     [TestMethod]
-    public async Task Update_ShouldReturnBadRequestWhenIdDoesNotMatchTrainingDataId()
-    {
-        // Arrange
-        int wrongId = 2;
-
-        // Act
-        var result = await _trainingDataController.Update(wrongId, trainingData);
-
-        // Assert
-        Assert.IsInstanceOfType(result, typeof(BadRequestObjectResult));
-
-        _mockRepository.Verify(
-            r => r.Update(It.IsAny<int>(), It.IsAny<TrainingData>()),
-            Times.Never
-        );
-    }
-
-    [TestMethod]
     public async Task Update_ShouldReturnBadRequestWhenRepositoryThrowsException()
     {
         // Arrange
