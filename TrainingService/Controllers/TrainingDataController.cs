@@ -1,5 +1,6 @@
 
 using System.Diagnostics;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TrainingService.Models;
 using TrainingService.Repositories;
@@ -23,10 +24,7 @@ public class TrainingDataController : ControllerBase
         var hostName = System.Net.Dns.GetHostName();
         var ips = System.Net.Dns.GetHostAddresses(hostName);
         var ipAddress = ips.First().MapToIPv4().ToString();
-
-        _logger.LogInformation(
-            "TrainingDataService responding from {IpAddress}",
-            ipAddress);
+        
     }
 
     [HttpGet("version")]
@@ -64,44 +62,36 @@ public class TrainingDataController : ControllerBase
     }
 
     [HttpGet("{id:int}")]
+    [Authorize]
     public async Task<ActionResult<TrainingData?>> GetById(int id)
     {
-        _logger.LogInformation("Getting training data: {Id}", id);
-
         try
         {
             var trainingData = await _trainingDataRepository.GetById(id);
 
             if (trainingData == null)
             {
-                _logger.LogWarning(
-                    "Training data with ID {Id} was not found", id);
+                _logger.LogWarning("Training data with ID {Id} was not found", id);
                 return NotFound();
             }
-
             return Ok(trainingData);
         }
         catch (Exception ex)
         {
-            _logger.LogError(
-                ex, "Error getting training data with ID {Id}", id);
+            _logger.LogError(ex, "Error getting training data with ID {Id}", id);
             return BadRequest();
         }
     }
 
     [HttpGet]
+    [Authorize]
     public async Task<ActionResult<IEnumerable<TrainingData>>> GetAll()
     {
-        _logger.LogInformation("Getting all training data");
-
         try
         {
-            List<TrainingData> trainingData =
-                await _trainingDataRepository.GetAll();
+            List<TrainingData> trainingData = await _trainingDataRepository.GetAll();
 
-            _logger.LogInformation(
-                "Retrieved {Count} training data records",
-                trainingData.Count);
+            _logger.LogInformation("Retrieved {Count} training data records", trainingData.Count);
 
             return Ok(trainingData);
         }
@@ -113,18 +103,13 @@ public class TrainingDataController : ControllerBase
     }
 
     [HttpPost]
-    public async Task<ActionResult<TrainingData>> Create(
-        TrainingData trainingData)
+    [Authorize]
+    public async Task<ActionResult<TrainingData>> Create(TrainingData trainingData)
     {
         try
         {
-            TrainingData createdTrainingData =
-                await _trainingDataRepository.Create(trainingData);
-
-            _logger.LogInformation(
-                "Training data {Id} was created",
-                createdTrainingData.Id);
-
+            TrainingData createdTrainingData = await _trainingDataRepository.Create(trainingData);
+            _logger.LogInformation("Training data {Id} was created", createdTrainingData.Id);
             return Ok(createdTrainingData);
         }
         catch (Exception ex)
@@ -135,34 +120,20 @@ public class TrainingDataController : ControllerBase
     }
 
     [HttpPut("{id:int}")]
-    public async Task<IActionResult> Update(
-        int id,
-        TrainingData trainingData)
+    [Authorize]
+    public async Task<IActionResult> Update(int id, TrainingData trainingData)
     {
-        _logger.LogInformation("Updating training data: {Id}", id);
-
         try
         {
-            if (id != trainingData.Id)
-            {
-                _logger.LogWarning(
-                    "ID in URL does not match training data ID");
-                return BadRequest("Id in URL doesn't match.");
-            }
-
-            TrainingData? updatedTrainingData =
-                await _trainingDataRepository.Update(id, trainingData);
+            TrainingData? updatedTrainingData = await _trainingDataRepository.Update(id, trainingData);
 
             if (updatedTrainingData == null)
             {
-                _logger.LogWarning(
-                    "Training data with ID {Id} was not found", id);
+                _logger.LogWarning("Training data with ID {Id} was not found", id);
                 return NotFound();
             }
 
-            _logger.LogInformation(
-                "Training data with ID {Id} was updated", id);
-
+            _logger.LogInformation("Training data with ID {Id} was updated", id);
             return NoContent();
         }
         catch (Exception ex)
@@ -174,25 +145,19 @@ public class TrainingDataController : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
+    [Authorize]
     public async Task<IActionResult> Delete(int id)
     {
-        _logger.LogInformation("Deleting training data: {Id}", id);
-
         try
         {
-            var deletedTrainingData =
-                await _trainingDataRepository.Delete(id);
+            var deletedTrainingData = await _trainingDataRepository.Delete(id);
 
             if (deletedTrainingData == null)
             {
-                _logger.LogWarning(
-                    "Training data with ID {Id} was not found", id);
+                _logger.LogWarning("Training data with ID {Id} was not found", id);
                 return NotFound();
             }
-
-            _logger.LogInformation(
-                "Training data with ID {Id} was deleted", id);
-
+            _logger.LogInformation("Training data with ID {Id} was deleted", id);
             return NoContent();
         }
         catch (Exception ex)

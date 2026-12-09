@@ -1,4 +1,5 @@
 ﻿using System.Diagnostics;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TrainingService.Models;
 using TrainingService.Repositories;
@@ -60,9 +61,9 @@ public class TrainingSessionController : ControllerBase
    }
 
    [HttpGet("{id:int}")]
+   [Authorize]
    public async Task<ActionResult<TrainingSession?>> GetById(int id)
    {
-      _logger.LogInformation("Getting training session: {Id}", id);
       try
       {
          var trainingSession = await _trainingSessionRepository.GetById(id);
@@ -71,7 +72,6 @@ public class TrainingSessionController : ControllerBase
             _logger.LogWarning("Training session with ID {Id} was not found", id);
             return NotFound();
          }
-
          return Ok(trainingSession);
       }
       catch (Exception ex)
@@ -81,9 +81,9 @@ public class TrainingSessionController : ControllerBase
       }
    }
    [HttpGet]
+   [Authorize]
    public async Task<ActionResult<IEnumerable<TrainingSession>>> GetAll()
    {
-      _logger.LogInformation("Getting all training sessions");
       try
       {
          List<TrainingSession> trainingSessions = await _trainingSessionRepository.GetAll();
@@ -99,6 +99,7 @@ public class TrainingSessionController : ControllerBase
    }
    
    [HttpPost]
+   [Authorize]
    public async Task<ActionResult<TrainingSession>> Create(TrainingSession trainingSession)
    {
       try
@@ -106,7 +107,6 @@ public class TrainingSessionController : ControllerBase
          TrainingSession createdTrainingSession = await _trainingSessionRepository.Create(trainingSession);
 
          _logger.LogInformation("Training session {Id} was created", createdTrainingSession.Id);
-
          return Ok(createdTrainingSession);
       }
       catch (Exception ex)
@@ -117,17 +117,11 @@ public class TrainingSessionController : ControllerBase
    }
    
    [HttpPut("{id:int}")]
+   [Authorize]
    public async Task<IActionResult> Update(int id, TrainingSession trainingSession)
    {
-      _logger.LogInformation("Updating training session: {Id}", id);
       try
       {
-         if (id != trainingSession.Id)
-         {
-            _logger.LogWarning("ID in URL does not match training session ID");
-            return BadRequest("Id in URL doesn't match.");
-         }
-
          TrainingSession? updatedTrainingSession = await _trainingSessionRepository.Update(id, trainingSession);
 
          if (updatedTrainingSession == null)
@@ -147,6 +141,7 @@ public class TrainingSessionController : ControllerBase
    }
    
    [HttpDelete("{id:int}")]
+   [Authorize]
    public async Task<IActionResult> Delete(int id)
    {
       _logger.LogInformation("Deleting training session: {Id}", id);

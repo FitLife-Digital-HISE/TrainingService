@@ -15,8 +15,7 @@ public class TrainingData
     }
 
     public int Id { get; set; }
-    public int? TrainingSessionId { get; set; }
-    
+    public int TrainingSessionId { get; set; }
     public int MemberId { get; set; }
     public double AveragePulse { get; set; }
     public double Weight { get; set; }

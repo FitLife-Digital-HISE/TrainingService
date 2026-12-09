@@ -1,3 +1,7 @@
+using System.Text;
+using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
 using TrainingService.Clients;
 using TrainingService.Repositories;
 using NLog;
@@ -5,7 +9,7 @@ using NLog.Web;
 using Scalar.AspNetCore;
 
 var logger = NLog.LogManager.Setup().LoadConfigurationFromAppSettings().GetCurrentClassLogger();
-logger.Debug("start TraningService");
+logger.Info("start TraningService");
 
 try {
 
@@ -13,30 +17,43 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 
-builder.Services.AddControllers();
+    builder.Services.AddControllers()
+        .AddJsonOptions(options =>
+        {
+            options.JsonSerializerOptions.Converters.Add(
+                new JsonStringEnumConverter()
+            );
+        });
+
+
 builder.Services.AddScoped<ITrainingSessionRepository, TrainingSessionRepository>();
 builder.Services.AddScoped<IPersonalTrainingRepository, PersonalTrainingRepository>();
 builder.Services.AddScoped<ITrainingDataRepository, TrainingDataRepository>();
 
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
-    builder.Services.AddOpenApi(options =>
+string mySecret = builder.Configuration["Secret"] ?? "none";
+string myIssuer = builder.Configuration["Issuer"] ?? "none";
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
     {
-        options.AddDocumentTransformer((document, context, cancellationToken) =>
+        options.TokenValidationParameters = new TokenValidationParameters()
         {
-            document.Info = new()
-            {
-                Title = "FitLife TrainingService API",
-                Version = "1.0.0",
-                Description = "API for managing training sessions and training data."
-            };
-
-            return Task.CompletedTask;
-        });
+            ValidateIssuer = true,
+            ValidateAudience = true,
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+            ValidIssuer = myIssuer,
+            ValidAudience = "http://localhost",
+            IssuerSigningKey =
+                new SymmetricSecurityKey(Encoding.UTF8.GetBytes(mySecret))
+        };
     });
+// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
+    builder.Services.AddOpenApi();
 
 builder.Services.AddHttpClient<UserServiceClient>(client =>
 {
-// PORT-nr.tilpasses til UserService
+// port til UserService
     client.BaseAddress = new Uri("https://localhost:5002/");
 });
 
@@ -56,6 +73,7 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
