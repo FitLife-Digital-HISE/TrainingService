@@ -52,11 +52,10 @@ builder.Services
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
     builder.Services.AddOpenApi();
 
-builder.Services.AddHttpClient<UserServiceClient>(client =>
-{
-// port til UserService
-    client.BaseAddress = new Uri("https://localhost:5002/");
-});
+    builder.Services.AddHttpClient<IUserServiceClient, UserServiceClient>(client =>
+    {
+        client.BaseAddress = new Uri(builder.Configuration["UserService:BaseUrl"]!);
+    });
 
 builder.Logging.ClearProviders();
 builder.Host.UseNLog();
