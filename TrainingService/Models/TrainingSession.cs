@@ -2,11 +2,10 @@ namespace TrainingService.Models;
 
 public class TrainingSession
 {
-    public TrainingSession(int id, int personalTrainingId, int memberId, string title, string description, DateTime start, DateTime end)
+    public TrainingSession(int id, int personalTrainingId, string title, string description, DateTime start, DateTime end)
     {
         Id = id;
         PersonalTrainingId = personalTrainingId;
-        MemberId = memberId;
         Title = title;
         Description = description;
         Start = start;
@@ -15,7 +14,6 @@ public class TrainingSession
 
     public int Id { get; set; }
     public int PersonalTrainingId { get; set; }
-    public int MemberId { get; set; }
     public string Title { get; set; }
     public string Description { get; set; }
     public DateTime Start { get; set; }

@@ -2,7 +2,7 @@ namespace TrainingService.Models;
 
 public class TrainingData
 {
-    public TrainingData(int id, int trainingSessionId, int memberId, double averagePulse, double weight, DateTime timeOfDay, double distance, string exerciseType)
+    public TrainingData(int id, int trainingSessionId, double averagePulse, double weight, DateTime timeOfDay, double distance, string exerciseType)
     {
         Id = id;
         TrainingSessionId = trainingSessionId;
