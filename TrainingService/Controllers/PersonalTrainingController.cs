@@ -1,6 +1,8 @@
 using System.Diagnostics;
+using Clients;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Models;
 using TrainingService.Models;
 using TrainingService.Repositories;
 
@@ -12,13 +14,16 @@ public class PersonalTrainingController : ControllerBase
 {
     private readonly IPersonalTrainingRepository _personalTrainingRepository;
     private readonly ILogger<PersonalTrainingController> _logger;
+    private readonly IUserServiceClient _userServiceClient;
 
     public PersonalTrainingController(
         ILogger<PersonalTrainingController> logger,
-        IPersonalTrainingRepository personalTrainingRepository)
+        IPersonalTrainingRepository personalTrainingRepository,
+        IUserServiceClient userServiceClient)
     {
         _personalTrainingRepository = personalTrainingRepository;
         _logger = logger;
+        _userServiceClient = userServiceClient;
 
         var hostName = System.Net.Dns.GetHostName();
         var ips = System.Net.Dns.GetHostAddresses(hostName);
@@ -104,6 +109,33 @@ public class PersonalTrainingController : ControllerBase
     {
         try
         {
+            var coach = await _userServiceClient.GetUserAsync(personalTraining.CoachId);
+
+            if (coach == null)
+            {
+                _logger.LogError("Coach with ID {Id} was not found", personalTraining.CoachId);
+                return NotFound("Coach does not exist");
+            }
+
+            if (coach.Role != Roles.Coach)
+            {
+                _logger.LogError("User with ID {Id} is not a coach", personalTraining.CoachId);
+                return BadRequest("User is not a coach");
+            }
+            
+            var member = await _userServiceClient.GetUserAsync(personalTraining.MemberId);
+
+            if (member == null)
+            {
+                _logger.LogError("Member with ID {Id} was not found", personalTraining.MemberId);
+                return NotFound("Member does not exist");
+            }
+
+            if (member.Role != Roles.Member)
+            {
+                _logger.LogError("User with ID {Id} is not a member", personalTraining.MemberId);
+                return BadRequest("User is not a member");
+            }
             PersonalTraining createdPersonalTraining = await _personalTrainingRepository.Create(personalTraining);
 
             _logger.LogInformation("Personal training {Id} was created", createdPersonalTraining.Id);
@@ -122,11 +154,40 @@ public class PersonalTrainingController : ControllerBase
     {
         try
         {
-            PersonalTraining? updatedPersonalTraining = await _personalTrainingRepository.Update(id, personalTraining);
+            var coach = await _userServiceClient.GetUserAsync(personalTraining.CoachId);
+
+            if (coach == null)
+            {
+                _logger.LogError("Coach with ID {Id} was not found", personalTraining.CoachId);
+                return NotFound("Coach does not exist");
+            }
+
+            if (coach.Role != Roles.Coach)
+            {
+                _logger.LogError("User with ID {Id} is not a coach", personalTraining.CoachId);
+                return BadRequest("User is not a coach");
+            }
+            
+            var member = await _userServiceClient.GetUserAsync(personalTraining.MemberId);
+
+            if (member == null)
+            {
+                _logger.LogError("Member with ID {Id} was not found", personalTraining.MemberId);
+                return NotFound("Member does not exist");
+            }
+
+            if (member.Role != Roles.Member)
+            {
+                _logger.LogError("User with ID {Id} is not a member", personalTraining.MemberId);
+                return BadRequest("User is not a member");
+            }
+
+            PersonalTraining? updatedPersonalTraining =
+                await _personalTrainingRepository.Update(id, personalTraining);
 
             if (updatedPersonalTraining == null)
             {
-                _logger.LogWarning("Personal training with ID {Id} was not found", id);
+                _logger.LogError("Personal training with ID {Id} was not found", id);
                 return NotFound();
             }
 
@@ -136,7 +197,7 @@ public class PersonalTrainingController : ControllerBase
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error updating personal training with ID {Id}", id);
-            return BadRequest();
+            return StatusCode(500);
         }
     }
 
