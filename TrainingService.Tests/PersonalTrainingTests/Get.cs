@@ -1,3 +1,4 @@
+using Clients;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 using TrainingService.Controllers;
@@ -13,6 +14,7 @@ public sealed class GetPersonalTraining
     private Mock<IPersonalTrainingRepository> _mockRepository;
     private Mock<ILogger<PersonalTrainingController>> _mockLogger;
     private PersonalTrainingController _personalTrainingController;
+    private Mock<IUserServiceClient> _mockUserServiceClient;
 
     private int personalTrainingId = 1;
 
@@ -33,10 +35,12 @@ public sealed class GetPersonalTraining
     {
         _mockRepository = new Mock<IPersonalTrainingRepository>();
         _mockLogger = new Mock<ILogger<PersonalTrainingController>>();
+        _mockUserServiceClient = new Mock<IUserServiceClient>();
 
         _personalTrainingController = new PersonalTrainingController(
             _mockLogger.Object,
-            _mockRepository.Object
+            _mockRepository.Object,
+            _mockUserServiceClient.Object
         );
     }
 
