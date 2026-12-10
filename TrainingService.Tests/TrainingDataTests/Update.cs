@@ -67,7 +67,7 @@ public sealed class UpdateTrainingData
         var result = await _trainingDataController.Update(trainingDataId, trainingData);
 
         // Assert
-        Assert.IsInstanceOfType(result, typeof(NoContentResult));
+        Assert.IsInstanceOfType(result, typeof(OkObjectResult));
     }
 
     [TestMethod]

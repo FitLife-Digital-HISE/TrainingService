@@ -53,6 +53,10 @@ public sealed class CreateTrainingSession
     public async Task Create_ShouldReturnOkWhenTrainingSessionIsCreated()
     {
         // Arrange
+        _mockPersonalTrainingRepository
+            .Setup(r => r.GetById(trainingSession.PersonalTrainingId))
+            .ReturnsAsync(personalTraining);
+        
         _mockRepository.Setup(r => r.Create(trainingSession)).ReturnsAsync(trainingSession);
 
         // Act
@@ -66,6 +70,10 @@ public sealed class CreateTrainingSession
     public async Task Create_ShouldReturnCreatedTrainingSession()
     {
         // Arrange
+        _mockPersonalTrainingRepository
+            .Setup(r => r.GetById(trainingSession.PersonalTrainingId))
+            .ReturnsAsync(personalTraining);
+        
         _mockRepository
             .Setup(r => r.Create(trainingSession)).ReturnsAsync(trainingSession);
 
@@ -83,6 +91,10 @@ public sealed class CreateTrainingSession
     public async Task Create_ShouldReturnInternalServerErrorWhenRepositoryThrowsException()
     {
         // Arrange
+        _mockPersonalTrainingRepository
+            .Setup(r => r.GetById(trainingSession.PersonalTrainingId))
+            .ReturnsAsync(personalTraining);
+        
         _mockRepository.Setup(r => r.Create(trainingSession)).ThrowsAsync(new Exception("Database error"));
 
         // Act
@@ -101,6 +113,10 @@ public sealed class CreateTrainingSession
     public async Task Create_ShouldCallRepositoryOnce()
     {
         // Arrange
+        _mockPersonalTrainingRepository
+            .Setup(r => r.GetById(trainingSession.PersonalTrainingId))
+            .ReturnsAsync(personalTraining);
+        
         _mockRepository.Setup(r => r.Create(trainingSession)).ReturnsAsync(trainingSession);
 
         // Act

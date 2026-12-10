@@ -161,13 +161,13 @@ public class TrainingDataController : ControllerBase
             }
 
             _logger.LogInformation("Training data with ID {Id} was updated", id);
-            return NoContent();
+            return Ok(updatedTrainingData);
         }
         catch (Exception ex)
         {
             _logger.LogError(
                 ex, "Error updating training data with ID {Id}", id);
-            return BadRequest();
+            return StatusCode(500);
         }
     }
 

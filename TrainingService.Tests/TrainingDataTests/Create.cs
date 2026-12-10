@@ -24,6 +24,14 @@ public sealed class CreateTrainingData
         5,
         "Running"
     );
+    private TrainingSession trainingSession = new TrainingSession(
+        1,
+        1,
+        "Personal Training",
+        "Strength training",
+        new DateTime(2026, 12, 3, 10, 0, 0),
+        new DateTime(2026, 12, 3, 11, 0, 0)
+    );
 
     // Common setup for all tests
     [TestInitialize]
@@ -44,6 +52,10 @@ public sealed class CreateTrainingData
     public async Task Create_ShouldReturnOkWhenTrainingDataIsCreated()
     {
         // Arrange
+        _mockTrainingSessionRepository
+            .Setup(r => r.GetById(trainingData.TrainingSessionId))
+            .ReturnsAsync(trainingSession);
+        
         _mockRepository.Setup(r => r.Create(trainingData)).ReturnsAsync(trainingData);
 
         // Act
@@ -57,6 +69,10 @@ public sealed class CreateTrainingData
     public async Task Create_ShouldReturnCreatedTrainingData()
     {
         // Arrange
+        _mockTrainingSessionRepository
+            .Setup(r => r.GetById(trainingData.TrainingSessionId))
+            .ReturnsAsync(trainingSession);
+        
         _mockRepository.Setup(r => r.Create(trainingData)).ReturnsAsync(trainingData);
 
         // Act
@@ -73,6 +89,10 @@ public sealed class CreateTrainingData
     public async Task Create_ShouldReturnInternalServerErrorWhenRepositoryThrowsException()
     {
         // Arrange
+        _mockTrainingSessionRepository
+            .Setup(r => r.GetById(trainingData.TrainingSessionId))
+            .ReturnsAsync(trainingSession);
+        
         _mockRepository.Setup(r => r.Create(trainingData))
             .ThrowsAsync(new Exception("Database error"));
 
@@ -92,6 +112,10 @@ public sealed class CreateTrainingData
     public async Task Create_ShouldCallRepositoryOnce()
     {
         // Arrange
+        _mockTrainingSessionRepository
+            .Setup(r => r.GetById(trainingData.TrainingSessionId))
+            .ReturnsAsync(trainingSession);
+        
         _mockRepository.Setup(r => r.Create(trainingData)).ReturnsAsync(trainingData);
 
         // Act
