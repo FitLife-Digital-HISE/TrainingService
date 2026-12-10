@@ -11,15 +11,18 @@ namespace TrainingService.Controllers;
 [Route("api/[controller]")]
 public class TrainingSessionController : ControllerBase
 {
-   private ITrainingSessionRepository _trainingSessionRepository;
+   private readonly ITrainingSessionRepository _trainingSessionRepository;
+   private readonly IPersonalTrainingRepository _personalTrainingRepository;
    private readonly ILogger<TrainingSessionController> _logger;
    
 
    public TrainingSessionController(
       ILogger<TrainingSessionController> logger,
-      ITrainingSessionRepository trainingSessionRepository)
+      ITrainingSessionRepository trainingSessionRepository,
+      IPersonalTrainingRepository personalTrainingRepository)
    {
       _trainingSessionRepository = trainingSessionRepository;
+      _personalTrainingRepository = personalTrainingRepository;
       _logger = logger;
 
       var hostName = System.Net.Dns.GetHostName();
@@ -109,6 +112,18 @@ public class TrainingSessionController : ControllerBase
    {
       try
       {
+         var personalTraining = await _personalTrainingRepository.GetById(
+            trainingSession.PersonalTrainingId);
+
+         if (personalTraining == null)
+         {
+            _logger.LogError(
+               "Personal training with ID {Id} was not found",
+               trainingSession.PersonalTrainingId);
+
+            return NotFound("Personal training does not exist");
+         }
+         
          TrainingSession createdTrainingSession = await _trainingSessionRepository.Create(trainingSession);
 
          _logger.LogInformation("Training session {Id} was created", createdTrainingSession.Id);
@@ -127,6 +142,18 @@ public class TrainingSessionController : ControllerBase
    {
       try
       {
+         var personalTraining = await _personalTrainingRepository.GetById(
+            trainingSession.PersonalTrainingId);
+
+         if (personalTraining == null)
+         {
+            _logger.LogError(
+               "Personal training with ID {Id} was not found",
+               trainingSession.PersonalTrainingId);
+
+            return NotFound("Personal training does not exist");
+         }
+         
          TrainingSession? updatedTrainingSession = await _trainingSessionRepository.Update(id, trainingSession);
 
          if (updatedTrainingSession == null)
