@@ -33,9 +33,11 @@ public class PersonalTrainingRepository : IPersonalTrainingRepository
 
         return personalTrainings;
     }
-
+    
+    private static int _nextId = 1;
     public async Task<PersonalTraining> Create(PersonalTraining personalTraining)
     {
+        personalTraining.Id = _nextId++;
         await _collection.InsertOneAsync(personalTraining);
         return personalTraining;
     }

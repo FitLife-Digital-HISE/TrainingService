@@ -34,8 +34,10 @@ public class TrainingSessionRepository : ITrainingSessionRepository
         return trainingSessions;
     }
 
+    private static int _nextId = 1;
     public async Task<TrainingSession> Create(TrainingSession trainingSession)
     {
+        trainingSession.Id = _nextId++;
         await _collection.InsertOneAsync(trainingSession);
         return trainingSession;
     }
