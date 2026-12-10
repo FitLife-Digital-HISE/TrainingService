@@ -2,7 +2,7 @@ using System.Text;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
-using TrainingService.Clients;
+using Clients;
 using TrainingService.Repositories;
 using NLog;
 using NLog.Web;
