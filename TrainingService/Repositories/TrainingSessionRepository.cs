@@ -9,7 +9,7 @@ public class TrainingSessionRepository : ITrainingSessionRepository
     private IMongoCollection<TrainingSession> _collection;
     private readonly ILogger<TrainingSessionRepository> _logger;
 
-    public TrainingSessionRepository(IConfiguration config,  ILogger<TrainingSessionRepository> logger)
+    public TrainingSessionRepository(IConfiguration config, ILogger<TrainingSessionRepository> logger)
     {
         _logger = logger;
         
