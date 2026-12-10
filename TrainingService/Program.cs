@@ -74,10 +74,13 @@ builder.Services
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
     builder.Services.AddOpenApi();
 
+    builder.Services.AddHttpContextAccessor();
+    builder.Services.AddTransient<AuthForwardingHandler>();
+
     builder.Services.AddHttpClient<IUserServiceClient, UserServiceClient>(client =>
     {
         client.BaseAddress = new Uri(builder.Configuration["UserService:BaseUrl"]!);
-    });
+    }).AddHttpMessageHandler<AuthForwardingHandler>();
 
 builder.Logging.ClearProviders();
 builder.Host.UseNLog();
