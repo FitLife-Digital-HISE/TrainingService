@@ -1,4 +1,5 @@
 ﻿using System.Diagnostics;
+using Clients;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TrainingService.Models;
@@ -12,16 +13,20 @@ public class TrainingSessionController : ControllerBase
 {
    private ITrainingSessionRepository _trainingSessionRepository;
    private readonly ILogger<TrainingSessionController> _logger;
+   
 
-   public TrainingSessionController(ILogger<TrainingSessionController> logger, ITrainingSessionRepository trainingSessionRepository)
+   public TrainingSessionController(
+      ILogger<TrainingSessionController> logger,
+      ITrainingSessionRepository trainingSessionRepository)
    {
       _trainingSessionRepository = trainingSessionRepository;
       _logger = logger;
-      
+
       var hostName = System.Net.Dns.GetHostName();
       var ips = System.Net.Dns.GetHostAddresses(hostName);
-      var _ipaddr = ips.First().MapToIPv4().ToString();
-      _logger.LogInformation(1, $"TrainingService responding from {_ipaddr}");
+      var ipaddr = ips.First().MapToIPv4().ToString();
+
+      _logger.LogInformation(1, $"TrainingService responding from {ipaddr}");
    }
    
    [HttpGet("version")]
