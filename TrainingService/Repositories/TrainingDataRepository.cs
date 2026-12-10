@@ -48,8 +48,7 @@ public class TrainingDataRepository : ITrainingDataRepository
         {
             return null;
         }
-
-        existingTrainingData.MemberId = trainingData.MemberId;
+        
         existingTrainingData.TrainingSessionId = trainingData.TrainingSessionId;
         existingTrainingData.AveragePulse = trainingData.AveragePulse;
         existingTrainingData.Weight = trainingData.Weight;

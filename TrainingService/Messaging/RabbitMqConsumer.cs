@@ -84,7 +84,6 @@ public class RabbitMqConsumer : BackgroundService
                 var trainingData = await trainingDataRepository.GetAll();
 
                 var userTrainingData = trainingData
-                    .Where(td => td.MemberId == userId)
                     .ToList();
 
                 var trainingSessions = await trainingSessionRepository.GetAll();

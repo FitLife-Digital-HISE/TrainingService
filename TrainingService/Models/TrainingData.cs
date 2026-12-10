@@ -6,7 +6,6 @@ public class TrainingData
     {
         Id = id;
         TrainingSessionId = trainingSessionId;
-        MemberId = memberId;
         AveragePulse = averagePulse;
         Weight = weight;
         TimeOfDay = timeOfDay;
@@ -16,7 +15,6 @@ public class TrainingData
 
     public int Id { get; set; }
     public int TrainingSessionId { get; set; }
-    public int MemberId { get; set; }
     public double AveragePulse { get; set; }
     public double Weight { get; set; }
     public DateTime TimeOfDay { get; set; }
