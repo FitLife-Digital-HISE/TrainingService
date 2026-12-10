@@ -7,9 +7,12 @@ namespace TrainingService.Repositories;
 public class PersonalTrainingRepository : IPersonalTrainingRepository
 {
     private IMongoCollection<PersonalTraining> _collection;
+    private readonly ILogger<PersonalTrainingRepository> _logger;
 
-    public PersonalTrainingRepository(IConfiguration config)
+    public PersonalTrainingRepository(IConfiguration config, ILogger<PersonalTrainingRepository> logger)
     {
+        _logger = logger;
+        
         string? connectionString = config["mongodb:ConnectionString"];
         string? databaseName = config["mongodb:DatabaseName"];
 
@@ -34,10 +37,20 @@ public class PersonalTrainingRepository : IPersonalTrainingRepository
         return personalTrainings;
     }
 
+    private static int _nextId = 1;
     public async Task<PersonalTraining> Create(PersonalTraining personalTraining)
     {
-        await _collection.InsertOneAsync(personalTraining);
-        return personalTraining;
+        try
+        {
+            personalTraining.Id = _nextId++;
+            await _collection.InsertOneAsync(personalTraining);
+            return personalTraining;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error creating personal training");
+            throw;
+        }
     }
 
     public async Task<PersonalTraining?> Update(int id, PersonalTraining personalTraining)

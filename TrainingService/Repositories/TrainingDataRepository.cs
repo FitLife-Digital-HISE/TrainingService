@@ -6,9 +6,12 @@ namespace TrainingService.Repositories;
 public class TrainingDataRepository : ITrainingDataRepository
 {
     private IMongoCollection<TrainingData> _collection;
+    private readonly ILogger<TrainingDataRepository> _logger;
 
-    public TrainingDataRepository(IConfiguration config)
+    public TrainingDataRepository(IConfiguration config, ILogger<TrainingDataRepository> logger)
     {
+        _logger = logger;
+        
         string? connectionString = config["mongodb:ConnectionString"];
         string? databaseName = config["mongodb:DatabaseName"];
 
@@ -32,11 +35,21 @@ public class TrainingDataRepository : ITrainingDataRepository
 
         return trainingData;
     }
-
+    
+    private static int _nextId = 1;
     public async Task<TrainingData> Create(TrainingData trainingData)
     {
-        await _collection.InsertOneAsync(trainingData);
-        return trainingData;
+        try
+        {
+            trainingData.Id = _nextId++;
+            await _collection.InsertOneAsync(trainingData);
+            return trainingData;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error creating training data");
+            throw;
+        }
     }
 
     public async Task<TrainingData?> Update(int id, TrainingData trainingData)
