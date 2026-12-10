@@ -11,6 +11,7 @@ namespace TrainingServiceTests;
 public sealed class GetTrainingData
 {
     private Mock<ITrainingDataRepository> _mockRepository;
+    private Mock<ITrainingSessionRepository> _mockTrainingSessionRepository;
     private Mock<ILogger<TrainingDataController>> _mockLogger;
     private TrainingDataController _trainingDataController;
 
@@ -31,11 +32,13 @@ public sealed class GetTrainingData
     public void Setup()
     {
         _mockRepository = new Mock<ITrainingDataRepository>();
+        _mockTrainingSessionRepository = new Mock<ITrainingSessionRepository>();
         _mockLogger = new Mock<ILogger<TrainingDataController>>();
 
         _trainingDataController = new TrainingDataController(
             _mockLogger.Object,
-            _mockRepository.Object
+            _mockRepository.Object,
+            _mockTrainingSessionRepository.Object
         );
     }
 
