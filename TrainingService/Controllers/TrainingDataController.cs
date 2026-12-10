@@ -13,12 +13,15 @@ public class TrainingDataController : ControllerBase
 {
     private readonly ITrainingDataRepository _trainingDataRepository;
     private readonly ILogger<TrainingDataController> _logger;
+    private readonly ITrainingSessionRepository _trainingSessionRepository;
 
     public TrainingDataController(
         ILogger<TrainingDataController> logger,
-        ITrainingDataRepository trainingDataRepository)
+        ITrainingDataRepository trainingDataRepository,
+        ITrainingSessionRepository trainingSessionRepository)
     {
         _trainingDataRepository = trainingDataRepository;
+        _trainingSessionRepository = trainingSessionRepository;
         _logger = logger;
 
         var hostName = System.Net.Dns.GetHostName();
@@ -108,6 +111,18 @@ public class TrainingDataController : ControllerBase
     {
         try
         {
+            var trainingSession = await _trainingSessionRepository.GetById(
+                trainingData.TrainingSessionId);
+
+            if (trainingSession == null)
+            {
+                _logger.LogError(
+                    "Training session with ID {Id} was not found",
+                    trainingData.TrainingSessionId);
+
+                return NotFound("Training session does not exist");
+            }
+            
             TrainingData createdTrainingData = await _trainingDataRepository.Create(trainingData);
             _logger.LogInformation("Training data {Id} was created", createdTrainingData.Id);
             return Ok(createdTrainingData);
@@ -125,11 +140,23 @@ public class TrainingDataController : ControllerBase
     {
         try
         {
+            var trainingSession = await _trainingSessionRepository.GetById(
+                trainingData.TrainingSessionId);
+
+            if (trainingSession == null)
+            {
+                _logger.LogError(
+                    "Training session with ID {Id} was not found",
+                    trainingData.TrainingSessionId);
+
+                return NotFound("Training session does not exist");
+            }
+            
             TrainingData? updatedTrainingData = await _trainingDataRepository.Update(id, trainingData);
 
             if (updatedTrainingData == null)
             {
-                _logger.LogWarning("Training data with ID {Id} was not found", id);
+                _logger.LogError("Training data with ID {Id} was not found", id);
                 return NotFound();
             }
 
