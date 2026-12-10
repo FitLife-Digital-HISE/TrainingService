@@ -11,6 +11,7 @@ namespace TrainingServiceTests;
 public sealed class CreateTrainingSession
 {
     private Mock<ITrainingSessionRepository> _mockRepository;
+    private Mock<IPersonalTrainingRepository> _mockPersonalTrainingRepository;
     private Mock<ILogger<TrainingSessionController>> _mockLogger;
     private TrainingSessionController _trainingSessionController;
 
@@ -22,6 +23,16 @@ public sealed class CreateTrainingSession
         new DateTime(2026, 12, 3, 10, 0, 0),
         new DateTime(2026, 12, 3, 11, 0, 0)
     );
+    private PersonalTraining personalTraining = new PersonalTraining(
+        1,
+        PersonalTraining.PtStatus.Accepted,
+        3,
+        2,
+        3,
+        new DateOnly(2026, 12, 1),
+        new DateOnly(2027, 1, 1),
+        "Aarhus"
+    );
 
     //setup for all tests
     [TestInitialize]
@@ -29,10 +40,12 @@ public sealed class CreateTrainingSession
     {
         _mockRepository = new Mock<ITrainingSessionRepository>();
         _mockLogger = new Mock<ILogger<TrainingSessionController>>();
+        _mockPersonalTrainingRepository = new Mock<IPersonalTrainingRepository>();
 
         _trainingSessionController = new TrainingSessionController(
             _mockLogger.Object,
-            _mockRepository.Object
+            _mockRepository.Object,
+            _mockPersonalTrainingRepository.Object
         );
     }
 
@@ -95,6 +108,26 @@ public sealed class CreateTrainingSession
 
         // Assert
         _mockRepository.Verify(r => r.Create(trainingSession), Times.Once
+        );
+    }
+    
+    [TestMethod]
+    public async Task Create_ShouldReturnNotFoundWhenPersonalTrainingDoesNotExist()
+    {
+        // Arrange
+        _mockPersonalTrainingRepository
+            .Setup(r => r.GetById(trainingSession.PersonalTrainingId))
+            .ReturnsAsync((PersonalTraining?)null);
+
+        // Act
+        var result = await _trainingSessionController.Create(trainingSession);
+
+        // Assert
+        Assert.IsInstanceOfType(result.Result, typeof(NotFoundObjectResult));
+
+        _mockRepository.Verify(
+            r => r.Create(It.IsAny<TrainingSession>()),
+            Times.Never
         );
     }
 }

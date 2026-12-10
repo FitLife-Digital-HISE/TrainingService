@@ -11,6 +11,7 @@ namespace TrainingServiceTests;
 public sealed class DeleteTrainingSession
 {
     private Mock<ITrainingSessionRepository> _mockRepository;
+    private Mock<IPersonalTrainingRepository> _mockPersonalTrainingRepository;
     private Mock<ILogger<TrainingSessionController>> _mockLogger;
     private TrainingSessionController _trainingSessionController;
 
@@ -30,9 +31,14 @@ public sealed class DeleteTrainingSession
     public void Setup()
     {
         _mockRepository = new Mock<ITrainingSessionRepository>();
+        _mockPersonalTrainingRepository = new Mock<IPersonalTrainingRepository>();
         _mockLogger = new Mock<ILogger<TrainingSessionController>>();
 
-        _trainingSessionController = new TrainingSessionController(_mockLogger.Object, _mockRepository.Object);
+        _trainingSessionController = 
+            new TrainingSessionController(
+                _mockLogger.Object,
+                _mockRepository.Object,
+                _mockPersonalTrainingRepository.Object);
     }
 
     [TestMethod]
