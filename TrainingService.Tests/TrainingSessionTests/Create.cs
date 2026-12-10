@@ -17,7 +17,6 @@ public sealed class CreateTrainingSession
     private TrainingSession trainingSession = new TrainingSession(
         1,
         1,
-        1,
         "Strength Training",
         "Upper body workout",
         new DateTime(2026, 12, 3, 10, 0, 0),

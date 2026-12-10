@@ -19,7 +19,6 @@ public sealed class GetTrainingData
     private TrainingData trainingData = new TrainingData(
         1,
         1,
-        1,
         120,
         50,
         new DateTime(2026, 12, 3, 10, 0, 0),
