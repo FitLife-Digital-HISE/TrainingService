@@ -50,7 +50,6 @@ public class TrainingSessionRepository : ITrainingSessionRepository
             return null;
         }
         existingTrainingSession.PersonalTrainingId = trainingSession.PersonalTrainingId;
-        existingTrainingSession.MemberId = trainingSession.MemberId;
         existingTrainingSession.Title = trainingSession.Title;
         existingTrainingSession.Description = trainingSession.Description;
         existingTrainingSession.Start = trainingSession.Start;
