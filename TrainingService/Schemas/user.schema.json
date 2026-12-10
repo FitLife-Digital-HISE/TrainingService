@@ -5,7 +5,7 @@
   "description": "A user in FitLife Digital, either a member or a coach",
   "type": "object",
   "properties": {
-    "Id": {
+    "id": {
       "type": "integer",
       "description": "Unique identifier of the user"
     },
@@ -26,6 +26,10 @@
       "maxLength": 8,
       "description": "The user's phone number"
     },
+    "passwordHash": {
+      "type": "string",
+      "description": "The user's hashed password"
+    },
     "role": {
       "type": "string",
       "enum": ["Coach", "Member"],
@@ -33,10 +37,11 @@
     }
   },
   "required": [
-    "Id",
+    "id",
     "name",
     "email",
     "telephone",
+    "passwordHash",
     "role"
   ],
   "additionalProperties": false
