@@ -55,10 +55,10 @@ var rabbitSecret = await vaultClient.V1.Secrets.KeyValue.V2
     .ReadSecretAsync("rabbitmq", mountPoint: "secret");
 
 string rabbitUsername =
-    rabbitSecret.Data.Data["Username"].ToString()!;
+    rabbitSecret.Data.Data["username"].ToString()!;
 
 string rabbitPassword =
-    rabbitSecret.Data.Data["Password"].ToString()!;
+    rabbitSecret.Data.Data["password"].ToString()!;
 
 builder.Configuration["RabbitMQ:UserName"] = rabbitUsername;
 builder.Configuration["RabbitMQ:Password"] = rabbitPassword;
