@@ -1,6 +1,6 @@
-
+using System.Security.Claims;
+using Microsoft.AspNetCore.Http;
 using Clients;
-using Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 using TrainingService.Controllers;
@@ -31,22 +31,15 @@ public sealed class UpdatePersonalTraining
         "Fitness Center"
     );
 
-    private User coach = new User(
-        2,
-        "Peter Jensen",
-        "peter@test.dk",
-        "12345678",
-        "hashedpassword",
-        Roles.Coach
-    );
-
-    private User member = new User(
+    private PersonalTraining existingPersonalTraining = new PersonalTraining(
+        1,
+        PersonalTraining.PtStatus.Pending,
         3,
-        "Maria Jensen",
-        "maria@test.dk",
-        "12345678",
-        "hashedpassword",
-        Roles.Member
+        2,
+        3,
+        new DateOnly(2026, 12, 3),
+        new DateOnly(2027, 1, 3),
+        "Fitness Center"
     );
 
     // Common setup for all tests
@@ -63,14 +56,22 @@ public sealed class UpdatePersonalTraining
             _mockUserServiceClient.Object
         );
 
-        // Default valid users
-        _mockUserServiceClient
-            .Setup(c => c.GetUserAsync(2))
-            .ReturnsAsync(coach);
+        _personalTrainingController.ControllerContext = new ControllerContext
+        {
+            HttpContext = new DefaultHttpContext
+            {
+                User = new ClaimsPrincipal(
+                    new ClaimsIdentity(new[]
+                    {
+                        new Claim("UserId", "2"),
+                        new Claim(ClaimTypes.Role, "Coach")
+                    }, "TestAuth"))
+            }
+        };
 
-        _mockUserServiceClient
-            .Setup(c => c.GetUserAsync(3))
-            .ReturnsAsync(member);
+        _mockRepository
+            .Setup(r => r.GetById(personalTrainingId))
+            .ReturnsAsync(existingPersonalTraining);
     }
 
     [TestMethod]
@@ -78,8 +79,8 @@ public sealed class UpdatePersonalTraining
     {
         // Arrange
         _mockRepository
-            .Setup(r => r.Update(personalTrainingId, personalTraining))
-            .ReturnsAsync(personalTraining);
+            .Setup(r => r.Update(personalTrainingId, existingPersonalTraining))
+            .ReturnsAsync(existingPersonalTraining);
 
         // Act
         var result = await _personalTrainingController.Update(
@@ -94,7 +95,7 @@ public sealed class UpdatePersonalTraining
     {
         // Arrange
         _mockRepository
-            .Setup(r => r.Update(personalTrainingId, personalTraining))
+            .Setup(r => r.GetById(personalTrainingId))
             .ReturnsAsync((PersonalTraining?)null);
 
         // Act
@@ -106,19 +107,17 @@ public sealed class UpdatePersonalTraining
     }
 
     [TestMethod]
-    public async Task Update_ShouldReturnNotFoundWhenCoachDoesNotExist()
+    public async Task Update_ShouldReturnForbidWhenCoachDoesNotOwnPersonalTraining()
     {
         // Arrange
-        _mockUserServiceClient
-            .Setup(c => c.GetUserAsync(2))
-            .ReturnsAsync((User)null);
+        existingPersonalTraining.CoachId = 5;
 
         // Act
         var result = await _personalTrainingController.Update(
             personalTrainingId, personalTraining);
 
         // Assert
-        Assert.IsInstanceOfType(result, typeof(NotFoundObjectResult));
+        Assert.IsInstanceOfType(result, typeof(ForbidResult));
 
         _mockRepository.Verify(
             r => r.Update(It.IsAny<int>(), It.IsAny<PersonalTraining>()),
@@ -127,12 +126,10 @@ public sealed class UpdatePersonalTraining
     }
 
     [TestMethod]
-    public async Task Update_ShouldReturnBadRequestWhenUserIsNotCoach()
+    public async Task Update_ShouldReturnBadRequestWhenIdDoesNotMatch()
     {
         // Arrange
-        _mockUserServiceClient
-            .Setup(c => c.GetUserAsync(2))
-            .ReturnsAsync(member);
+        personalTraining.Id = 5;
 
         // Act
         var result = await _personalTrainingController.Update(
@@ -148,33 +145,10 @@ public sealed class UpdatePersonalTraining
     }
 
     [TestMethod]
-    public async Task Update_ShouldReturnNotFoundWhenMemberDoesNotExist()
+    public async Task Update_ShouldReturnBadRequestWhenStatusIsPending()
     {
         // Arrange
-        _mockUserServiceClient
-            .Setup(c => c.GetUserAsync(3))
-            .ReturnsAsync((User)null);
-
-        // Act
-        var result = await _personalTrainingController.Update(
-            personalTrainingId, personalTraining);
-
-        // Assert
-        Assert.IsInstanceOfType(result, typeof(NotFoundObjectResult));
-
-        _mockRepository.Verify(
-            r => r.Update(It.IsAny<int>(), It.IsAny<PersonalTraining>()),
-            Times.Never
-        );
-    }
-
-    [TestMethod]
-    public async Task Update_ShouldReturnBadRequestWhenUserIsNotMember()
-    {
-        // Arrange
-        _mockUserServiceClient
-            .Setup(c => c.GetUserAsync(3))
-            .ReturnsAsync(coach);
+        personalTraining.Status = PersonalTraining.PtStatus.Pending;
 
         // Act
         var result = await _personalTrainingController.Update(
@@ -186,6 +160,48 @@ public sealed class UpdatePersonalTraining
         _mockRepository.Verify(
             r => r.Update(It.IsAny<int>(), It.IsAny<PersonalTraining>()),
             Times.Never
+        );
+    }
+
+    [TestMethod]
+    public async Task Update_ShouldOnlyUpdateStatus()
+    {
+        // Arrange
+        personalTraining.MemberId = 10;
+        personalTraining.CoachId = 20;
+        personalTraining.Location = "Another Fitness Center";
+        personalTraining.DaysPerWeek = 5;
+
+        _mockRepository
+            .Setup(r => r.Update(personalTrainingId, existingPersonalTraining))
+            .ReturnsAsync(existingPersonalTraining);
+
+        // Act
+        var result = await _personalTrainingController.Update(
+            personalTrainingId, personalTraining);
+
+        // Assert
+        Assert.IsInstanceOfType(result, typeof(NoContentResult));
+
+        Assert.AreEqual(3, existingPersonalTraining.MemberId);
+        Assert.AreEqual(2, existingPersonalTraining.CoachId);
+        Assert.AreEqual("Fitness Center", existingPersonalTraining.Location);
+        Assert.AreEqual(3, existingPersonalTraining.DaysPerWeek);
+
+        Assert.AreEqual(
+            PersonalTraining.PtStatus.Accepted,
+            existingPersonalTraining.Status);
+
+        _mockRepository.Verify(
+            r => r.Update(
+                personalTrainingId,
+                It.Is<PersonalTraining>(p =>
+                    p.MemberId == 3 &&
+                    p.CoachId == 2 &&
+                    p.Location == "Fitness Center" &&
+                    p.DaysPerWeek == 3 &&
+                    p.Status == PersonalTraining.PtStatus.Accepted)),
+            Times.Once
         );
     }
 
@@ -194,7 +210,7 @@ public sealed class UpdatePersonalTraining
     {
         // Arrange
         _mockRepository
-            .Setup(r => r.Update(personalTrainingId, personalTraining))
+            .Setup(r => r.Update(personalTrainingId, existingPersonalTraining))
             .ThrowsAsync(new Exception("Database error"));
 
         // Act
@@ -211,28 +227,32 @@ public sealed class UpdatePersonalTraining
     }
 
     [TestMethod]
-    public async Task Update_ShouldReturnInternalServerErrorWhenUserServiceThrowsException()
+    public async Task Update_ShouldAllowCoachToRejectPersonalTraining()
     {
         // Arrange
-        _mockUserServiceClient
-            .Setup(c => c.GetUserAsync(2))
-            .ThrowsAsync(new Exception("UserService error"));
+        personalTraining.Status = PersonalTraining.PtStatus.Rejected;
+
+        _mockRepository
+            .Setup(r => r.Update(personalTrainingId, existingPersonalTraining))
+            .ReturnsAsync(existingPersonalTraining);
 
         // Act
         var result = await _personalTrainingController.Update(
             personalTrainingId, personalTraining);
 
         // Assert
-        Assert.IsInstanceOfType(result, typeof(StatusCodeResult));
+        Assert.IsInstanceOfType(result, typeof(NoContentResult));
 
-        var statusCodeResult = result as StatusCodeResult;
-
-        Assert.IsNotNull(statusCodeResult);
-        Assert.AreEqual(500, statusCodeResult.StatusCode);
+        Assert.AreEqual(
+            PersonalTraining.PtStatus.Rejected,
+            existingPersonalTraining.Status);
 
         _mockRepository.Verify(
-            r => r.Update(It.IsAny<int>(), It.IsAny<PersonalTraining>()),
-            Times.Never
+            r => r.Update(
+                personalTrainingId,
+                It.Is<PersonalTraining>(p =>
+                    p.Status == PersonalTraining.PtStatus.Rejected)),
+            Times.Once
         );
     }
 
@@ -241,8 +261,8 @@ public sealed class UpdatePersonalTraining
     {
         // Arrange
         _mockRepository
-            .Setup(r => r.Update(personalTrainingId, personalTraining))
-            .ReturnsAsync(personalTraining);
+            .Setup(r => r.Update(personalTrainingId, existingPersonalTraining))
+            .ReturnsAsync(existingPersonalTraining);
 
         // Act
         await _personalTrainingController.Update(
@@ -250,7 +270,7 @@ public sealed class UpdatePersonalTraining
 
         // Assert
         _mockRepository.Verify(
-            r => r.Update(personalTrainingId, personalTraining),
+            r => r.Update(personalTrainingId, existingPersonalTraining),
             Times.Once
         );
     }

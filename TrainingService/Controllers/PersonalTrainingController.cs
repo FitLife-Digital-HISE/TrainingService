@@ -64,11 +64,16 @@ public class PersonalTrainingController : ControllerBase
     }
 
     [HttpGet("{id:int}")]
-    [Authorize]
+    [Authorize(Roles = "Member,Coach")]
     public async Task<ActionResult<PersonalTraining?>> GetById(int id)
     {
         try
         {
+            if (!int.TryParse(User.FindFirst("UserId")?.Value, out var userId))
+            {
+                return Forbid();
+            }
+
             var personalTraining = await _personalTrainingRepository.GetById(id);
 
             if (personalTraining == null)
@@ -76,6 +81,17 @@ public class PersonalTrainingController : ControllerBase
                 _logger.LogWarning("Personal training with ID {Id} was not found", id);
                 return NotFound();
             }
+
+            if (User.IsInRole("Member") && personalTraining.MemberId != userId)
+            {
+                return Forbid();
+            }
+
+            if (User.IsInRole("Coach") && personalTraining.CoachId != userId)
+            {
+                return Forbid();
+            }
+
             return Ok(personalTraining);
         }
         catch (Exception ex)
@@ -86,14 +102,36 @@ public class PersonalTrainingController : ControllerBase
     }
 
     [HttpGet]
-    [Authorize]
+    [Authorize(Roles = "Member,Coach")]
     public async Task<ActionResult<IEnumerable<PersonalTraining>>> GetAll()
     {
         try
         {
-            List<PersonalTraining> personalTrainings = await _personalTrainingRepository.GetAll();
+            if (!int.TryParse(User.FindFirst("UserId")?.Value, out var userId))
+            {
+                return Forbid();
+            }
 
-            _logger.LogInformation("Retrieved {Count} personal trainings", personalTrainings.Count);
+            List<PersonalTraining> personalTrainings =
+                await _personalTrainingRepository.GetAll();
+
+            if (User.IsInRole("Member"))
+            {
+                personalTrainings = personalTrainings
+                    .Where(p => p.MemberId == userId)
+                    .ToList();
+            }
+            else if (User.IsInRole("Coach"))
+            {
+                personalTrainings = personalTrainings
+                    .Where(p => p.CoachId == userId)
+                    .ToList();
+            }
+
+            _logger.LogInformation(
+                "Retrieved {Count} personal trainings",
+                personalTrainings.Count);
+
             return Ok(personalTrainings);
         }
         catch (Exception ex)
@@ -104,11 +142,19 @@ public class PersonalTrainingController : ControllerBase
     }
 
     [HttpPost]
-    [Authorize]
+    [Authorize(Roles = "Member")]
     public async Task<ActionResult<PersonalTraining>> Create(PersonalTraining personalTraining)
     {
         try
         {
+            if (!int.TryParse(User.FindFirst("UserId")?.Value, out var memberId))
+            {
+                return Forbid();
+            }
+
+            personalTraining.MemberId = memberId;
+            personalTraining.Status = PersonalTraining.PtStatus.Pending;
+            
             var coach = await _userServiceClient.GetUserAsync(personalTraining.CoachId);
 
             if (coach == null)
@@ -149,78 +195,114 @@ public class PersonalTrainingController : ControllerBase
     }
 
     [HttpPut("{id:int}")]
-    [Authorize]
+    [Authorize(Roles = "Coach")]
     public async Task<IActionResult> Update(int id, PersonalTraining personalTraining)
     {
         try
         {
-            var coach = await _userServiceClient.GetUserAsync(personalTraining.CoachId);
-
-            if (coach == null)
+            if (id != personalTraining.Id)
             {
-                _logger.LogError("Coach with ID {Id} was not found", personalTraining.CoachId);
-                return NotFound("Coach does not exist");
+                return BadRequest("Personal training ID mismatch");
             }
 
-            if (coach.Role != Roles.Coach)
+            if (!int.TryParse(User.FindFirst("UserId")?.Value, out var coachId))
             {
-                _logger.LogError("User with ID {Id} is not a coach", personalTraining.CoachId);
-                return BadRequest("User is not a coach");
-            }
-            
-            var member = await _userServiceClient.GetUserAsync(personalTraining.MemberId);
-
-            if (member == null)
-            {
-                _logger.LogError("Member with ID {Id} was not found", personalTraining.MemberId);
-                return NotFound("Member does not exist");
+                return Forbid();
             }
 
-            if (member.Role != Roles.Member)
-            {
-                _logger.LogError("User with ID {Id} is not a member", personalTraining.MemberId);
-                return BadRequest("User is not a member");
-            }
+            var existingPersonalTraining =
+                await _personalTrainingRepository.GetById(id);
 
-            PersonalTraining? updatedPersonalTraining =
-                await _personalTrainingRepository.Update(id, personalTraining);
-
-            if (updatedPersonalTraining == null)
+            if (existingPersonalTraining == null)
             {
-                _logger.LogError("Personal training with ID {Id} was not found", id);
                 return NotFound();
             }
 
-            _logger.LogInformation("Personal training with ID {Id} was updated", id);
+            if (existingPersonalTraining.CoachId != coachId)
+            {
+                return Forbid();
+            }
+
+            if (personalTraining.Status != PersonalTraining.PtStatus.Accepted &&
+                personalTraining.Status != PersonalTraining.PtStatus.Rejected)
+            {
+                return BadRequest("Invalid status");
+            }
+
+            existingPersonalTraining.Status = personalTraining.Status;
+
+            var updatedPersonalTraining =
+                await _personalTrainingRepository.Update(
+                    id, existingPersonalTraining);
+
+            if (updatedPersonalTraining == null)
+            {
+                return NotFound();
+            }
+
+            _logger.LogInformation(
+                "Personal training with ID {Id} was updated", id);
+
             return NoContent();
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error updating personal training with ID {Id}", id);
+            _logger.LogError(ex,
+                "Error updating personal training with ID {Id}", id);
+
             return StatusCode(500);
         }
     }
 
     [HttpDelete("{id:int}")]
-    [Authorize]
+    [Authorize(Roles = "Member,Coach")]
     public async Task<IActionResult> Delete(int id)
     {
         try
         {
-            var deletedPersonalTraining = await _personalTrainingRepository.Delete(id);
-
-            if (deletedPersonalTraining == null)
+            if (!int.TryParse(User.FindFirst("UserId")?.Value, out var userId))
             {
-                _logger.LogWarning("Personal training with ID {Id} was not found", id);
+                return Forbid();
+            }
+
+            var existingPersonalTraining =
+                await _personalTrainingRepository.GetById(id);
+
+            if (existingPersonalTraining == null)
+            {
                 return NotFound();
             }
 
-            _logger.LogInformation("Personal training with ID {Id} was deleted", id);
+            if (User.IsInRole("Member") &&
+                existingPersonalTraining.MemberId != userId)
+            {
+                return Forbid();
+            }
+
+            if (User.IsInRole("Coach") &&
+                existingPersonalTraining.CoachId != userId)
+            {
+                return Forbid();
+            }
+
+            var deletedPersonalTraining =
+                await _personalTrainingRepository.Delete(id);
+
+            if (deletedPersonalTraining == null)
+            {
+                return NotFound();
+            }
+
+            _logger.LogInformation(
+                "Personal training with ID {Id} was deleted", id);
+
             return NoContent();
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error deleting personal training with ID {Id}", id);
+            _logger.LogError(ex,
+                "Error deleting personal training with ID {Id}", id);
+
             return BadRequest();
         }
     }

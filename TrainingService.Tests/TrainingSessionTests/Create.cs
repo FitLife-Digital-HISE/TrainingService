@@ -1,4 +1,6 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using System.Security.Claims;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 using TrainingService.Controllers;
 using TrainingService.Models;
@@ -23,6 +25,7 @@ public sealed class CreateTrainingSession
         new DateTime(2026, 12, 3, 10, 0, 0),
         new DateTime(2026, 12, 3, 11, 0, 0)
     );
+
     private PersonalTraining personalTraining = new PersonalTraining(
         1,
         PersonalTraining.PtStatus.Accepted,
@@ -34,7 +37,7 @@ public sealed class CreateTrainingSession
         "Aarhus"
     );
 
-    //setup for all tests
+    // Setup for all tests
     [TestInitialize]
     public void Setup()
     {
@@ -47,6 +50,20 @@ public sealed class CreateTrainingSession
             _mockRepository.Object,
             _mockPersonalTrainingRepository.Object
         );
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(new[]
+        {
+            new Claim("UserId", "2"),
+            new Claim(ClaimTypes.Role, "Coach")
+        }, "TestAuthentication"));
+
+        _trainingSessionController.ControllerContext = new ControllerContext
+        {
+            HttpContext = new DefaultHttpContext
+            {
+                User = user
+            }
+        };
     }
 
     [TestMethod]
@@ -56,8 +73,9 @@ public sealed class CreateTrainingSession
         _mockPersonalTrainingRepository
             .Setup(r => r.GetById(trainingSession.PersonalTrainingId))
             .ReturnsAsync(personalTraining);
-        
-        _mockRepository.Setup(r => r.Create(trainingSession)).ReturnsAsync(trainingSession);
+
+        _mockRepository.Setup(r => r.Create(trainingSession))
+            .ReturnsAsync(trainingSession);
 
         // Act
         var result = await _trainingSessionController.Create(trainingSession);
@@ -73,9 +91,10 @@ public sealed class CreateTrainingSession
         _mockPersonalTrainingRepository
             .Setup(r => r.GetById(trainingSession.PersonalTrainingId))
             .ReturnsAsync(personalTraining);
-        
+
         _mockRepository
-            .Setup(r => r.Create(trainingSession)).ReturnsAsync(trainingSession);
+            .Setup(r => r.Create(trainingSession))
+            .ReturnsAsync(trainingSession);
 
         // Act
         var result = await _trainingSessionController.Create(trainingSession);
@@ -94,8 +113,9 @@ public sealed class CreateTrainingSession
         _mockPersonalTrainingRepository
             .Setup(r => r.GetById(trainingSession.PersonalTrainingId))
             .ReturnsAsync(personalTraining);
-        
-        _mockRepository.Setup(r => r.Create(trainingSession)).ThrowsAsync(new Exception("Database error"));
+
+        _mockRepository.Setup(r => r.Create(trainingSession))
+            .ThrowsAsync(new Exception("Database error"));
 
         // Act
         var result = await _trainingSessionController.Create(trainingSession);
@@ -116,17 +136,20 @@ public sealed class CreateTrainingSession
         _mockPersonalTrainingRepository
             .Setup(r => r.GetById(trainingSession.PersonalTrainingId))
             .ReturnsAsync(personalTraining);
-        
-        _mockRepository.Setup(r => r.Create(trainingSession)).ReturnsAsync(trainingSession);
+
+        _mockRepository.Setup(r => r.Create(trainingSession))
+            .ReturnsAsync(trainingSession);
 
         // Act
         await _trainingSessionController.Create(trainingSession);
 
         // Assert
-        _mockRepository.Verify(r => r.Create(trainingSession), Times.Once
+        _mockRepository.Verify(
+            r => r.Create(trainingSession),
+            Times.Once
         );
     }
-    
+
     [TestMethod]
     public async Task Create_ShouldReturnNotFoundWhenPersonalTrainingDoesNotExist()
     {

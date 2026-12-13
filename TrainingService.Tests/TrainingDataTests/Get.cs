@@ -1,3 +1,5 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 using TrainingService.Controllers;
@@ -12,6 +14,7 @@ public sealed class GetTrainingData
 {
     private Mock<ITrainingDataRepository> _mockRepository;
     private Mock<ITrainingSessionRepository> _mockTrainingSessionRepository;
+    private Mock<IPersonalTrainingRepository> _mockPersonalTrainingRepository;
     private Mock<ILogger<TrainingDataController>> _mockLogger;
     private TrainingDataController _trainingDataController;
 
@@ -27,19 +30,70 @@ public sealed class GetTrainingData
         "Running"
     );
 
+    private TrainingSession trainingSession = new TrainingSession(
+        1,
+        1,
+        "Personal Training",
+        "Strength training",
+        new DateTime(2026, 12, 3, 10, 0, 0),
+        new DateTime(2026, 12, 3, 11, 0, 0)
+    );
+
+    private PersonalTraining personalTraining = new PersonalTraining(
+        1,
+        PersonalTraining.PtStatus.Accepted,
+        1,
+        2,
+        3,
+        new DateOnly(2026, 12, 1),
+        new DateOnly(2027, 3, 1),
+        "Aarhus"
+    );
+
     // Common setup for all tests
     [TestInitialize]
     public void Setup()
     {
         _mockRepository = new Mock<ITrainingDataRepository>();
         _mockTrainingSessionRepository = new Mock<ITrainingSessionRepository>();
+        _mockPersonalTrainingRepository = new Mock<IPersonalTrainingRepository>();
         _mockLogger = new Mock<ILogger<TrainingDataController>>();
 
         _trainingDataController = new TrainingDataController(
             _mockLogger.Object,
             _mockRepository.Object,
-            _mockTrainingSessionRepository.Object
+            _mockTrainingSessionRepository.Object,
+            _mockPersonalTrainingRepository.Object
         );
+
+        _trainingDataController.ControllerContext = new ControllerContext
+        {
+            HttpContext = new DefaultHttpContext
+            {
+                User = new ClaimsPrincipal(
+                    new ClaimsIdentity(new[]
+                    {
+                        new Claim("UserId", "1"),
+                        new Claim(ClaimTypes.Role, "Member")
+                    }, "TestAuth"))
+            }
+        };
+
+        _mockTrainingSessionRepository
+            .Setup(r => r.GetById(trainingData.TrainingSessionId))
+            .ReturnsAsync(trainingSession);
+
+        _mockPersonalTrainingRepository
+            .Setup(r => r.GetById(trainingSession.PersonalTrainingId))
+            .ReturnsAsync(personalTraining);
+
+        _mockPersonalTrainingRepository
+            .Setup(r => r.GetAll())
+            .ReturnsAsync(new List<PersonalTraining> { personalTraining });
+
+        _mockTrainingSessionRepository
+            .Setup(r => r.GetAll())
+            .ReturnsAsync(new List<TrainingSession> { trainingSession });
     }
 
     // GetById tests
@@ -48,7 +102,8 @@ public sealed class GetTrainingData
     public async Task GetById_ShouldReturnOkWhenTrainingDataExists()
     {
         // Arrange
-        _mockRepository.Setup(r => r.GetById(trainingDataId)).ReturnsAsync(trainingData);
+        _mockRepository.Setup(r => r.GetById(trainingDataId))
+            .ReturnsAsync(trainingData);
 
         // Act
         var result = await _trainingDataController.GetById(trainingDataId);
@@ -61,7 +116,8 @@ public sealed class GetTrainingData
     public async Task GetById_ShouldReturnTrainingData()
     {
         // Arrange
-        _mockRepository.Setup(r => r.GetById(trainingDataId)).ReturnsAsync(trainingData);
+        _mockRepository.Setup(r => r.GetById(trainingDataId))
+            .ReturnsAsync(trainingData);
 
         // Act
         var result = await _trainingDataController.GetById(trainingDataId);
@@ -105,7 +161,8 @@ public sealed class GetTrainingData
     public async Task GetById_ShouldCallRepositoryOnce()
     {
         // Arrange
-        _mockRepository.Setup(r => r.GetById(trainingDataId)).ReturnsAsync(trainingData);
+        _mockRepository.Setup(r => r.GetById(trainingDataId))
+            .ReturnsAsync(trainingData);
 
         // Act
         await _trainingDataController.GetById(trainingDataId);
@@ -136,7 +193,8 @@ public sealed class GetTrainingData
         // Arrange
         var trainingDataList = new List<TrainingData> { trainingData };
 
-        _mockRepository.Setup(r => r.GetAll()).ReturnsAsync(trainingDataList);
+        _mockRepository.Setup(r => r.GetAll())
+            .ReturnsAsync(trainingDataList);
 
         // Act
         var result = await _trainingDataController.GetAll();
@@ -145,14 +203,20 @@ public sealed class GetTrainingData
         var okResult = result.Result as OkObjectResult;
 
         Assert.IsNotNull(okResult);
-        Assert.AreEqual(trainingDataList, okResult.Value);
+
+        var returnedTrainingData = okResult.Value as List<TrainingData>;
+
+        Assert.IsNotNull(returnedTrainingData);
+
+        CollectionAssert.AreEqual(trainingDataList, returnedTrainingData);
     }
 
     [TestMethod]
     public async Task GetAll_ShouldReturnOkWithEmptyListWhenNoTrainingDataExists()
     {
         // Arrange
-        _mockRepository.Setup(r => r.GetAll()).ReturnsAsync(new List<TrainingData>());
+        _mockRepository.Setup(r => r.GetAll())
+            .ReturnsAsync(new List<TrainingData>());
 
         // Act
         var result = await _trainingDataController.GetAll();
@@ -186,7 +250,8 @@ public sealed class GetTrainingData
     public async Task GetAll_ShouldCallRepositoryOnce()
     {
         // Arrange
-        _mockRepository.Setup(r => r.GetAll()).ReturnsAsync(new List<TrainingData>());
+        _mockRepository.Setup(r => r.GetAll())
+            .ReturnsAsync(new List<TrainingData>());
 
         // Act
         await _trainingDataController.GetAll();

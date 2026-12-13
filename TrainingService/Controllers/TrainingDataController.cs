@@ -1,4 +1,3 @@
-
 using System.Diagnostics;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -12,22 +11,27 @@ namespace TrainingService.Controllers;
 public class TrainingDataController : ControllerBase
 {
     private readonly ITrainingDataRepository _trainingDataRepository;
-    private readonly ILogger<TrainingDataController> _logger;
     private readonly ITrainingSessionRepository _trainingSessionRepository;
+    private readonly IPersonalTrainingRepository _personalTrainingRepository;
+    private readonly ILogger<TrainingDataController> _logger;
 
     public TrainingDataController(
         ILogger<TrainingDataController> logger,
         ITrainingDataRepository trainingDataRepository,
-        ITrainingSessionRepository trainingSessionRepository)
+        ITrainingSessionRepository trainingSessionRepository,
+        IPersonalTrainingRepository personalTrainingRepository)
     {
         _trainingDataRepository = trainingDataRepository;
         _trainingSessionRepository = trainingSessionRepository;
+        _personalTrainingRepository = personalTrainingRepository;
         _logger = logger;
 
         var hostName = System.Net.Dns.GetHostName();
         var ips = System.Net.Dns.GetHostAddresses(hostName);
         var ipAddress = ips.First().MapToIPv4().ToString();
-        
+
+        _logger.LogInformation(
+            "TrainingDataService responding from {IpAddress}", ipAddress);
     }
 
     [HttpGet("version")]
@@ -57,44 +61,121 @@ public class TrainingDataController : ControllerBase
 
             properties.Add(
                 "hosted-at-address",
-                "Could not resolve IP-address"
-            );
+                "Could not resolve IP-address");
         }
 
         return properties;
     }
 
     [HttpGet("{id:int}")]
-    [Authorize]
+    [Authorize(Roles = "Member,Coach")]
     public async Task<ActionResult<TrainingData?>> GetById(int id)
     {
         try
         {
-            var trainingData = await _trainingDataRepository.GetById(id);
+            if (!int.TryParse(User.FindFirst("UserId")?.Value, out var userId))
+            {
+                return Forbid();
+            }
+
+            var trainingData =
+                await _trainingDataRepository.GetById(id);
 
             if (trainingData == null)
             {
-                _logger.LogWarning("Training data with ID {Id} was not found", id);
                 return NotFound();
             }
+
+            var trainingSession =
+                await _trainingSessionRepository.GetById(
+                    trainingData.TrainingSessionId);
+
+            if (trainingSession == null)
+            {
+                return NotFound("Training session does not exist");
+            }
+
+            var personalTraining =
+                await _personalTrainingRepository.GetById(
+                    trainingSession.PersonalTrainingId);
+
+            if (personalTraining == null)
+            {
+                return NotFound("Personal training does not exist");
+            }
+
+            if (User.IsInRole("Member") &&
+                personalTraining.MemberId != userId)
+            {
+                return Forbid();
+            }
+
+            if (User.IsInRole("Coach") &&
+                personalTraining.CoachId != userId)
+            {
+                return Forbid();
+            }
+
             return Ok(trainingData);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error getting training data with ID {Id}", id);
+            _logger.LogError(
+                ex, "Error getting training data with ID {Id}", id);
+
             return BadRequest();
         }
     }
 
     [HttpGet]
-    [Authorize]
+    [Authorize(Roles = "Member,Coach")]
     public async Task<ActionResult<IEnumerable<TrainingData>>> GetAll()
     {
         try
         {
-            List<TrainingData> trainingData = await _trainingDataRepository.GetAll();
+            if (!int.TryParse(User.FindFirst("UserId")?.Value, out var userId))
+            {
+                return Forbid();
+            }
 
-            _logger.LogInformation("Retrieved {Count} training data records", trainingData.Count);
+            var personalTrainings =
+                await _personalTrainingRepository.GetAll();
+
+            if (User.IsInRole("Member"))
+            {
+                personalTrainings = personalTrainings
+                    .Where(p => p.MemberId == userId)
+                    .ToList();
+            }
+            else if (User.IsInRole("Coach"))
+            {
+                personalTrainings = personalTrainings
+                    .Where(p => p.CoachId == userId)
+                    .ToList();
+            }
+
+            var personalTrainingIds = personalTrainings
+                .Select(p => p.Id)
+                .ToList();
+
+            var trainingSessions =
+                await _trainingSessionRepository.GetAll();
+
+            var trainingSessionIds = trainingSessions
+                .Where(s => personalTrainingIds.Contains(s.PersonalTrainingId))
+                .Select(s => s.Id)
+                .ToList();
+
+            var trainingData =
+                await _trainingDataRepository.GetAll();
+
+            trainingData = trainingData
+                .Where(d => trainingSessionIds.Contains(d.TrainingSessionId))
+                .ToList();
+
+            _logger.LogInformation(
+                "Retrieved {Count} training data records",
+                trainingData.Count);
 
             return Ok(trainingData);
         }
@@ -106,25 +187,54 @@ public class TrainingDataController : ControllerBase
     }
 
     [HttpPost]
-    [Authorize]
-    public async Task<ActionResult<TrainingData>> Create(TrainingData trainingData)
+    [Authorize(Roles = "Member,Coach")]
+    public async Task<ActionResult<TrainingData>> Create(
+        TrainingData trainingData)
     {
         try
         {
-            var trainingSession = await _trainingSessionRepository.GetById(
-                trainingData.TrainingSessionId);
+            if (!int.TryParse(User.FindFirst("UserId")?.Value, out var userId))
+            {
+                return Forbid();
+            }
+
+            var trainingSession =
+                await _trainingSessionRepository.GetById(
+                    trainingData.TrainingSessionId);
 
             if (trainingSession == null)
             {
-                _logger.LogError(
-                    "Training session with ID {Id} was not found",
-                    trainingData.TrainingSessionId);
-
                 return NotFound("Training session does not exist");
             }
-            
-            TrainingData createdTrainingData = await _trainingDataRepository.Create(trainingData);
-            _logger.LogInformation("Training data {Id} was created", createdTrainingData.Id);
+
+            var personalTraining =
+                await _personalTrainingRepository.GetById(
+                    trainingSession.PersonalTrainingId);
+
+            if (personalTraining == null)
+            {
+                return NotFound("Personal training does not exist");
+            }
+
+            if (User.IsInRole("Member") &&
+                personalTraining.MemberId != userId)
+            {
+                return Forbid();
+            }
+
+            if (User.IsInRole("Coach") &&
+                personalTraining.CoachId != userId)
+            {
+                return Forbid();
+            }
+
+            var createdTrainingData =
+                await _trainingDataRepository.Create(trainingData);
+
+            _logger.LogInformation(
+                "Training data {Id} was created",
+                createdTrainingData.Id);
+
             return Ok(createdTrainingData);
         }
         catch (Exception ex)
@@ -135,62 +245,152 @@ public class TrainingDataController : ControllerBase
     }
 
     [HttpPut("{id:int}")]
-    [Authorize]
-    public async Task<IActionResult> Update(int id, TrainingData trainingData)
+    [Authorize(Roles = "Member,Coach")]
+    public async Task<IActionResult> Update(
+        int id, TrainingData trainingData)
     {
         try
         {
-            var trainingSession = await _trainingSessionRepository.GetById(
-                trainingData.TrainingSessionId);
-
-            if (trainingSession == null)
+            if (id != trainingData.Id)
             {
-                _logger.LogError(
-                    "Training session with ID {Id} was not found",
-                    trainingData.TrainingSessionId);
-
-                return NotFound("Training session does not exist");
+                return BadRequest("Training data ID mismatch");
             }
-            
-            TrainingData? updatedTrainingData = await _trainingDataRepository.Update(id, trainingData);
 
-            if (updatedTrainingData == null)
+            if (!int.TryParse(User.FindFirst("UserId")?.Value, out var userId))
             {
-                _logger.LogError("Training data with ID {Id} was not found", id);
+                return Forbid();
+            }
+
+            var existingTrainingData =
+                await _trainingDataRepository.GetById(id);
+
+            if (existingTrainingData == null)
+            {
                 return NotFound();
             }
 
-            _logger.LogInformation("Training data with ID {Id} was updated", id);
+            var trainingSession =
+                await _trainingSessionRepository.GetById(
+                    existingTrainingData.TrainingSessionId);
+
+            if (trainingSession == null)
+            {
+                return NotFound("Training session does not exist");
+            }
+
+            var personalTraining =
+                await _personalTrainingRepository.GetById(
+                    trainingSession.PersonalTrainingId);
+
+            if (personalTraining == null)
+            {
+                return NotFound("Personal training does not exist");
+            }
+
+            if (User.IsInRole("Member") &&
+                personalTraining.MemberId != userId)
+            {
+                return Forbid();
+            }
+
+            if (User.IsInRole("Coach") &&
+                personalTraining.CoachId != userId)
+            {
+                return Forbid();
+            }
+
+            trainingData.TrainingSessionId =
+                existingTrainingData.TrainingSessionId;
+
+            var updatedTrainingData =
+                await _trainingDataRepository.Update(id, trainingData);
+
+            if (updatedTrainingData == null)
+            {
+                return NotFound();
+            }
+
+            _logger.LogInformation(
+                "Training data with ID {Id} was updated", id);
+
             return Ok(updatedTrainingData);
         }
         catch (Exception ex)
         {
             _logger.LogError(
                 ex, "Error updating training data with ID {Id}", id);
+
             return StatusCode(500);
         }
     }
 
     [HttpDelete("{id:int}")]
-    [Authorize]
+    [Authorize(Roles = "Member,Coach")]
     public async Task<IActionResult> Delete(int id)
     {
         try
         {
-            var deletedTrainingData = await _trainingDataRepository.Delete(id);
+            if (!int.TryParse(User.FindFirst("UserId")?.Value, out var userId))
+            {
+                return Forbid();
+            }
+
+            var existingTrainingData =
+                await _trainingDataRepository.GetById(id);
+
+            if (existingTrainingData == null)
+            {
+                return NotFound();
+            }
+
+            var trainingSession =
+                await _trainingSessionRepository.GetById(
+                    existingTrainingData.TrainingSessionId);
+
+            if (trainingSession == null)
+            {
+                return NotFound("Training session does not exist");
+            }
+
+            var personalTraining =
+                await _personalTrainingRepository.GetById(
+                    trainingSession.PersonalTrainingId);
+
+            if (personalTraining == null)
+            {
+                return NotFound("Personal training does not exist");
+            }
+
+            if (User.IsInRole("Member") &&
+                personalTraining.MemberId != userId)
+            {
+                return Forbid();
+            }
+
+            if (User.IsInRole("Coach") &&
+                personalTraining.CoachId != userId)
+            {
+                return Forbid();
+            }
+
+            var deletedTrainingData =
+                await _trainingDataRepository.Delete(id);
 
             if (deletedTrainingData == null)
             {
-                _logger.LogWarning("Training data with ID {Id} was not found", id);
                 return NotFound();
             }
-            _logger.LogInformation("Training data with ID {Id} was deleted", id);
+
+            _logger.LogInformation(
+                "Training data with ID {Id} was deleted", id);
+
             return NoContent();
         }
         catch (Exception ex)
         {
             _logger.LogError(
                 ex, "Error deleting training data with ID {Id}", id);
+
             return BadRequest();
         }
     }

@@ -1,4 +1,6 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using System.Security.Claims;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 using TrainingService.Controllers;
 using TrainingService.Models;
@@ -25,6 +27,7 @@ public sealed class UpdateTrainingSession
         new DateTime(2026, 12, 3, 10, 0, 0),
         new DateTime(2026, 12, 3, 11, 0, 0)
     );
+
     private PersonalTraining personalTraining = new PersonalTraining(
         1,
         PersonalTraining.PtStatus.Accepted,
@@ -43,12 +46,30 @@ public sealed class UpdateTrainingSession
         _mockRepository = new Mock<ITrainingSessionRepository>();
         _mockPersonalTrainingRepository = new Mock<IPersonalTrainingRepository>();
         _mockLogger = new Mock<ILogger<TrainingSessionController>>();
-        
+
         _trainingSessionController =
             new TrainingSessionController(
                 _mockLogger.Object,
                 _mockRepository.Object,
                 _mockPersonalTrainingRepository.Object);
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(new[]
+        {
+            new Claim("UserId", "2"),
+            new Claim(ClaimTypes.Role, "Coach")
+        }, "TestAuthentication"));
+
+        _trainingSessionController.ControllerContext = new ControllerContext
+        {
+            HttpContext = new DefaultHttpContext
+            {
+                User = user
+            }
+        };
+
+        _mockRepository
+            .Setup(r => r.GetById(trainingSessionId))
+            .ReturnsAsync(trainingSession);
     }
 
     [TestMethod]
@@ -58,11 +79,13 @@ public sealed class UpdateTrainingSession
         _mockPersonalTrainingRepository
             .Setup(r => r.GetById(trainingSession.PersonalTrainingId))
             .ReturnsAsync(personalTraining);
-        
-        _mockRepository.Setup(r => r.Update(trainingSessionId, trainingSession)).ReturnsAsync(trainingSession);
+
+        _mockRepository.Setup(r => r.Update(trainingSessionId, trainingSession))
+            .ReturnsAsync(trainingSession);
 
         // Act
-        var result = await _trainingSessionController.Update(trainingSessionId, trainingSession);
+        var result = await _trainingSessionController.Update(
+            trainingSessionId, trainingSession);
 
         // Assert
         Assert.IsInstanceOfType(result, typeof(NoContentResult));
@@ -72,14 +95,13 @@ public sealed class UpdateTrainingSession
     public async Task Update_ShouldReturnNotFoundWhenTrainingSessionDoesNotExist()
     {
         // Arrange
-        _mockPersonalTrainingRepository
-            .Setup(r => r.GetById(trainingSession.PersonalTrainingId))
-            .ReturnsAsync(personalTraining);
-        
-        _mockRepository.Setup(r => r.Update(trainingSessionId, trainingSession)).ReturnsAsync((TrainingSession?)null);
+        _mockRepository
+            .Setup(r => r.GetById(trainingSessionId))
+            .ReturnsAsync((TrainingSession?)null);
 
         // Act
-        var result = await _trainingSessionController.Update(trainingSessionId, trainingSession);
+        var result = await _trainingSessionController.Update(
+            trainingSessionId, trainingSession);
 
         // Assert
         Assert.IsInstanceOfType(result, typeof(NotFoundResult));
@@ -92,11 +114,13 @@ public sealed class UpdateTrainingSession
         _mockPersonalTrainingRepository
             .Setup(r => r.GetById(trainingSession.PersonalTrainingId))
             .ReturnsAsync(personalTraining);
-        
-        _mockRepository.Setup(r => r.Update(trainingSessionId, trainingSession)).ThrowsAsync(new Exception("Database error"));
+
+        _mockRepository.Setup(r => r.Update(trainingSessionId, trainingSession))
+            .ThrowsAsync(new Exception("Database error"));
 
         // Act
-        var result = await _trainingSessionController.Update(trainingSessionId, trainingSession);
+        var result = await _trainingSessionController.Update(
+            trainingSessionId, trainingSession);
 
         // Assert
         Assert.IsInstanceOfType(result, typeof(BadRequestResult));
@@ -109,16 +133,21 @@ public sealed class UpdateTrainingSession
         _mockPersonalTrainingRepository
             .Setup(r => r.GetById(trainingSession.PersonalTrainingId))
             .ReturnsAsync(personalTraining);
-        
-        _mockRepository.Setup(r => r.Update(trainingSessionId, trainingSession)).ReturnsAsync(trainingSession);
+
+        _mockRepository.Setup(r => r.Update(trainingSessionId, trainingSession))
+            .ReturnsAsync(trainingSession);
 
         // Act
-        await _trainingSessionController.Update(trainingSessionId, trainingSession);
+        await _trainingSessionController.Update(
+            trainingSessionId, trainingSession);
 
         // Assert
-        _mockRepository.Verify(r => r.Update(trainingSessionId, trainingSession), Times.Once);
+        _mockRepository.Verify(
+            r => r.Update(trainingSessionId, trainingSession),
+            Times.Once
+        );
     }
-    
+
     [TestMethod]
     public async Task Update_ShouldReturnNotFoundWhenPersonalTrainingDoesNotExist()
     {
@@ -128,7 +157,8 @@ public sealed class UpdateTrainingSession
             .ReturnsAsync((PersonalTraining?)null);
 
         // Act
-        var result = await _trainingSessionController.Update(trainingSessionId, trainingSession);
+        var result = await _trainingSessionController.Update(
+            trainingSessionId, trainingSession);
 
         // Assert
         Assert.IsInstanceOfType(result, typeof(NotFoundObjectResult));

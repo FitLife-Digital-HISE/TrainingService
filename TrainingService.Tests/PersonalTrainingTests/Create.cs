@@ -1,4 +1,5 @@
-
+using System.Security.Claims;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 using TrainingService.Controllers;
@@ -60,6 +61,19 @@ public sealed class CreatePersonalTraining
             _mockRepository.Object,
             _mockUserServiceClient.Object
         );
+
+        _personalTrainingController.ControllerContext = new ControllerContext
+        {
+            HttpContext = new DefaultHttpContext
+            {
+                User = new ClaimsPrincipal(
+                    new ClaimsIdentity(new[]
+                    {
+                        new Claim("UserId", "3"),
+                        new Claim(ClaimTypes.Role, "Member")
+                    }, "TestAuth"))
+            }
+        };
 
         _mockUserServiceClient
             .Setup(c => c.GetUserAsync(2))

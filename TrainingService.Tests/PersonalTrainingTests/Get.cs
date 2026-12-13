@@ -1,3 +1,5 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Http;
 using Clients;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
@@ -42,6 +44,19 @@ public sealed class GetPersonalTraining
             _mockRepository.Object,
             _mockUserServiceClient.Object
         );
+
+        _personalTrainingController.ControllerContext = new ControllerContext
+        {
+            HttpContext = new DefaultHttpContext
+            {
+                User = new ClaimsPrincipal(
+                    new ClaimsIdentity(new[]
+                    {
+                        new Claim("UserId", "1"),
+                        new Claim(ClaimTypes.Role, "Member")
+                    }, "TestAuth"))
+            }
+        };
     }
 
     // GetById tests
@@ -50,7 +65,8 @@ public sealed class GetPersonalTraining
     public async Task GetById_ShouldReturnOkWhenPersonalTrainingExists()
     {
         // Arrange
-        _mockRepository.Setup(r => r.GetById(personalTrainingId)).ReturnsAsync(personalTraining);
+        _mockRepository.Setup(r => r.GetById(personalTrainingId))
+            .ReturnsAsync(personalTraining);
 
         // Act
         var result = await _personalTrainingController.GetById(personalTrainingId);
@@ -63,7 +79,8 @@ public sealed class GetPersonalTraining
     public async Task GetById_ShouldReturnPersonalTraining()
     {
         // Arrange
-        _mockRepository.Setup(r => r.GetById(personalTrainingId)).ReturnsAsync(personalTraining);
+        _mockRepository.Setup(r => r.GetById(personalTrainingId))
+            .ReturnsAsync(personalTraining);
 
         // Act
         var result = await _personalTrainingController.GetById(personalTrainingId);
@@ -79,7 +96,8 @@ public sealed class GetPersonalTraining
     public async Task GetById_ShouldReturnNotFoundWhenPersonalTrainingDoesNotExist()
     {
         // Arrange
-        _mockRepository.Setup(r => r.GetById(personalTrainingId)).ReturnsAsync((PersonalTraining?)null);
+        _mockRepository.Setup(r => r.GetById(personalTrainingId))
+            .ReturnsAsync((PersonalTraining?)null);
 
         // Act
         var result = await _personalTrainingController.GetById(personalTrainingId);
@@ -106,7 +124,8 @@ public sealed class GetPersonalTraining
     public async Task GetById_ShouldCallRepositoryOnce()
     {
         // Arrange
-        _mockRepository.Setup(r => r.GetById(personalTrainingId)).ReturnsAsync(personalTraining);
+        _mockRepository.Setup(r => r.GetById(personalTrainingId))
+            .ReturnsAsync(personalTraining);
 
         // Act
         await _personalTrainingController.GetById(personalTrainingId);
@@ -146,14 +165,22 @@ public sealed class GetPersonalTraining
         var okResult = result.Result as OkObjectResult;
 
         Assert.IsNotNull(okResult);
-        Assert.AreEqual(personalTrainings, okResult.Value);
+
+        var returnedPersonalTrainings = okResult.Value as List<PersonalTraining>;
+
+        Assert.IsNotNull(returnedPersonalTrainings);
+
+        CollectionAssert.AreEqual(
+            personalTrainings,
+            returnedPersonalTrainings);
     }
 
     [TestMethod]
     public async Task GetAll_ShouldReturnOkWithEmptyListWhenNoPersonalTrainingsExist()
     {
         // Arrange
-        _mockRepository.Setup(r => r.GetAll()).ReturnsAsync(new List<PersonalTraining>());
+        _mockRepository.Setup(r => r.GetAll())
+            .ReturnsAsync(new List<PersonalTraining>());
 
         // Act
         var result = await _personalTrainingController.GetAll();
@@ -187,7 +214,8 @@ public sealed class GetPersonalTraining
     public async Task GetAll_ShouldCallRepositoryOnce()
     {
         // Arrange
-        _mockRepository.Setup(r => r.GetAll()).ReturnsAsync(new List<PersonalTraining>());
+        _mockRepository.Setup(r => r.GetAll())
+            .ReturnsAsync(new List<PersonalTraining>());
 
         // Act
         await _personalTrainingController.GetAll();

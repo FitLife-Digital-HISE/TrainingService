@@ -1,3 +1,5 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Http;
 using Clients;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
@@ -42,13 +44,31 @@ public sealed class DeletePersonalTraining
             _mockRepository.Object,
             _mockUserServiceClient.Object
         );
+
+        _personalTrainingController.ControllerContext = new ControllerContext
+        {
+            HttpContext = new DefaultHttpContext
+            {
+                User = new ClaimsPrincipal(
+                    new ClaimsIdentity(new[]
+                    {
+                        new Claim("UserId", "1"),
+                        new Claim(ClaimTypes.Role, "Member")
+                    }, "TestAuth"))
+            }
+        };
+
+        _mockRepository
+            .Setup(r => r.GetById(personalTrainingId))
+            .ReturnsAsync(personalTraining);
     }
 
     [TestMethod]
     public async Task Delete_ShouldReturnNoContentWhenPersonalTrainingIsDeleted()
     {
         // Arrange
-        _mockRepository.Setup(r => r.Delete(personalTrainingId)).ReturnsAsync(personalTraining);
+        _mockRepository.Setup(r => r.Delete(personalTrainingId))
+            .ReturnsAsync(personalTraining);
 
         // Act
         var result = await _personalTrainingController.Delete(personalTrainingId);
@@ -61,7 +81,8 @@ public sealed class DeletePersonalTraining
     public async Task Delete_ShouldReturnNotFoundWhenPersonalTrainingDoesNotExist()
     {
         // Arrange
-        _mockRepository.Setup(r => r.Delete(personalTrainingId)).ReturnsAsync((PersonalTraining?)null);
+        _mockRepository.Setup(r => r.GetById(personalTrainingId))
+            .ReturnsAsync((PersonalTraining?)null);
 
         // Act
         var result = await _personalTrainingController.Delete(personalTrainingId);
@@ -88,7 +109,8 @@ public sealed class DeletePersonalTraining
     public async Task Delete_ShouldCallRepositoryOnce()
     {
         // Arrange
-        _mockRepository.Setup(r => r.Delete(personalTrainingId)).ReturnsAsync(personalTraining);
+        _mockRepository.Setup(r => r.Delete(personalTrainingId))
+            .ReturnsAsync(personalTraining);
 
         // Act
         await _personalTrainingController.Delete(personalTrainingId);
