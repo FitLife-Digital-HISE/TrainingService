@@ -48,7 +48,7 @@ string mongoConnectionString =
     mongoSecret.Data.Data["ConnectionString"].ToString()!;
 
 builder.Configuration["MongoDb:ConnectionString"] = mongoConnectionString;
-
+ 
 
 // Get RabbitMQ credentials from Vault
 var rabbitSecret = await vaultClient.V1.Secrets.KeyValue.V2
