@@ -215,10 +215,7 @@ public class TrainingSessionController : ControllerBase
     {
         try
         {
-            if (id != trainingSession.Id)
-            {
-                return BadRequest("Training session ID mismatch");
-            }
+            trainingSession.Id = id;
 
             if (!int.TryParse(User.FindFirst("UserId")?.Value, out var coachId))
             {

@@ -203,10 +203,7 @@ public class PersonalTrainingController : ControllerBase
     {
         try
         {
-            if (id != personalTraining.Id)
-            {
-                return BadRequest("Personal training ID mismatch");
-            }
+            personalTraining.Id = id;
 
             if (!int.TryParse(User.FindFirst("UserId")?.Value, out var coachId))
             {
@@ -233,6 +230,8 @@ public class PersonalTrainingController : ControllerBase
             }
 
             existingPersonalTraining.Status = personalTraining.Status;
+            existingPersonalTraining.Location = personalTraining.Location;
+            existingPersonalTraining.DaysPerWeek = personalTraining.DaysPerWeek;
 
             var updatedPersonalTraining =
                 await _personalTrainingRepository.Update(

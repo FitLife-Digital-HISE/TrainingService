@@ -126,25 +126,6 @@ public sealed class UpdatePersonalTraining
     }
 
     [TestMethod]
-    public async Task Update_ShouldReturnBadRequestWhenIdDoesNotMatch()
-    {
-        // Arrange
-        personalTraining.Id = 5;
-
-        // Act
-        var result = await _personalTrainingController.Update(
-            personalTrainingId, personalTraining);
-
-        // Assert
-        Assert.IsInstanceOfType(result, typeof(BadRequestObjectResult));
-
-        _mockRepository.Verify(
-            r => r.Update(It.IsAny<int>(), It.IsAny<PersonalTraining>()),
-            Times.Never
-        );
-    }
-
-    [TestMethod]
     public async Task Update_ShouldReturnBadRequestWhenStatusIsPending()
     {
         // Arrange
@@ -164,7 +145,7 @@ public sealed class UpdatePersonalTraining
     }
 
     [TestMethod]
-    public async Task Update_ShouldOnlyUpdateStatus()
+    public async Task Update_ShouldUpdateStatusLocationAndDaysPerWeek()
     {
         // Arrange
         personalTraining.MemberId = 10;
@@ -185,8 +166,8 @@ public sealed class UpdatePersonalTraining
 
         Assert.AreEqual(3, existingPersonalTraining.MemberId);
         Assert.AreEqual(2, existingPersonalTraining.CoachId);
-        Assert.AreEqual("Fitness Center", existingPersonalTraining.Location);
-        Assert.AreEqual(3, existingPersonalTraining.DaysPerWeek);
+        Assert.AreEqual("Another Fitness Center", existingPersonalTraining.Location);
+        Assert.AreEqual(5, existingPersonalTraining.DaysPerWeek);
 
         Assert.AreEqual(
             PersonalTraining.PtStatus.Accepted,
@@ -198,8 +179,8 @@ public sealed class UpdatePersonalTraining
                 It.Is<PersonalTraining>(p =>
                     p.MemberId == 3 &&
                     p.CoachId == 2 &&
-                    p.Location == "Fitness Center" &&
-                    p.DaysPerWeek == 3 &&
+                    p.Location == "Another Fitness Center" &&
+                    p.DaysPerWeek == 5 &&
                     p.Status == PersonalTraining.PtStatus.Accepted)),
             Times.Once
         );

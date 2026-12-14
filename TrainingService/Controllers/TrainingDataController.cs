@@ -251,10 +251,7 @@ public class TrainingDataController : ControllerBase
     {
         try
         {
-            if (id != trainingData.Id)
-            {
-                return BadRequest("Training data ID mismatch");
-            }
+            trainingData.Id = id;
 
             if (!int.TryParse(User.FindFirst("UserId")?.Value, out var userId))
             {
