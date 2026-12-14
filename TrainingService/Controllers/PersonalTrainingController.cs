@@ -64,7 +64,7 @@ public class PersonalTrainingController : ControllerBase
     }
 
     [HttpGet("{id:int}")]
-    [Authorize(Roles = "Member,Coach")]
+    [Authorize(Roles = "Member,Coach,Admin")]
     public async Task<ActionResult<PersonalTraining?>> GetById(int id)
     {
         try
@@ -102,7 +102,7 @@ public class PersonalTrainingController : ControllerBase
     }
 
     [HttpGet]
-    [Authorize(Roles = "Member,Coach")]
+    [Authorize(Roles = "Member,Coach,Admin")]
     public async Task<ActionResult<IEnumerable<PersonalTraining>>> GetAll()
     {
         try
@@ -142,7 +142,7 @@ public class PersonalTrainingController : ControllerBase
     }
 
     [HttpPost]
-    [Authorize(Roles = "Member")]
+    [Authorize(Roles = "Member,Admin")]
     public async Task<ActionResult<PersonalTraining>> Create(PersonalTraining personalTraining)
     {
         try
@@ -152,7 +152,10 @@ public class PersonalTrainingController : ControllerBase
                 return Forbid();
             }
 
-            personalTraining.MemberId = memberId;
+            if (!User.IsInRole("Admin"))
+            {
+                personalTraining.MemberId = memberId;
+            }
             personalTraining.Status = PersonalTraining.PtStatus.Pending;
             
             var coach = await _userServiceClient.GetUserAsync(personalTraining.CoachId);
@@ -195,7 +198,7 @@ public class PersonalTrainingController : ControllerBase
     }
 
     [HttpPut("{id:int}")]
-    [Authorize(Roles = "Coach")]
+    [Authorize(Roles = "Coach,Admin")]
     public async Task<IActionResult> Update(int id, PersonalTraining personalTraining)
     {
         try
@@ -218,7 +221,7 @@ public class PersonalTrainingController : ControllerBase
                 return NotFound();
             }
 
-            if (existingPersonalTraining.CoachId != coachId)
+            if (!User.IsInRole("Admin") && existingPersonalTraining.CoachId != coachId)
             {
                 return Forbid();
             }
@@ -255,7 +258,7 @@ public class PersonalTrainingController : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
-    [Authorize(Roles = "Member,Coach")]
+    [Authorize(Roles = "Member,Coach,Admin")]
     public async Task<IActionResult> Delete(int id)
     {
         try

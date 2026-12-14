@@ -68,7 +68,7 @@ public class TrainingDataController : ControllerBase
     }
 
     [HttpGet("{id:int}")]
-    [Authorize(Roles = "Member,Coach")]
+    [Authorize(Roles = "Member,Coach,Admin")]
     public async Task<ActionResult<TrainingData?>> GetById(int id)
     {
         try
@@ -128,7 +128,7 @@ public class TrainingDataController : ControllerBase
     }
 
     [HttpGet]
-    [Authorize(Roles = "Member,Coach")]
+    [Authorize(Roles = "Member,Coach,Admin")]
     public async Task<ActionResult<IEnumerable<TrainingData>>> GetAll()
     {
         try
@@ -187,7 +187,7 @@ public class TrainingDataController : ControllerBase
     }
 
     [HttpPost]
-    [Authorize(Roles = "Member,Coach")]
+    [Authorize(Roles = "Member,Coach,Admin")]
     public async Task<ActionResult<TrainingData>> Create(
         TrainingData trainingData)
     {
@@ -245,7 +245,7 @@ public class TrainingDataController : ControllerBase
     }
 
     [HttpPut("{id:int}")]
-    [Authorize(Roles = "Member,Coach")]
+    [Authorize(Roles = "Member,Coach,Admin")]
     public async Task<IActionResult> Update(
         int id, TrainingData trainingData)
     {
@@ -325,7 +325,7 @@ public class TrainingDataController : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
-    [Authorize(Roles = "Member,Coach")]
+    [Authorize(Roles = "Member,Coach,Admin")]
     public async Task<IActionResult> Delete(int id)
     {
         try

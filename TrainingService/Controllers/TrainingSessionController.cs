@@ -65,7 +65,7 @@ public class TrainingSessionController : ControllerBase
     }
 
     [HttpGet("{id:int}")]
-    [Authorize(Roles = "Member,Coach")]
+    [Authorize(Roles = "Member,Coach,Admin")]
     public async Task<ActionResult<TrainingSession?>> GetById(int id)
     {
         try
@@ -116,7 +116,7 @@ public class TrainingSessionController : ControllerBase
     }
 
     [HttpGet]
-    [Authorize(Roles = "Member,Coach")]
+    [Authorize(Roles = "Member,Coach,Admin")]
     public async Task<ActionResult<IEnumerable<TrainingSession>>> GetAll()
     {
         try
@@ -167,7 +167,7 @@ public class TrainingSessionController : ControllerBase
     }
 
     [HttpPost]
-    [Authorize(Roles = "Coach")]
+    [Authorize(Roles = "Coach,Admin")]
     public async Task<ActionResult<TrainingSession>> Create(
         TrainingSession trainingSession)
     {
@@ -187,7 +187,7 @@ public class TrainingSessionController : ControllerBase
                 return NotFound("Personal training does not exist");
             }
 
-            if (personalTraining.CoachId != coachId)
+            if (!User.IsInRole("Admin") && personalTraining.CoachId != coachId)
             {
                 return Forbid();
             }
@@ -209,7 +209,7 @@ public class TrainingSessionController : ControllerBase
     }
 
     [HttpPut("{id:int}")]
-    [Authorize(Roles = "Coach")]
+    [Authorize(Roles = "Coach,Admin")]
     public async Task<IActionResult> Update(
         int id, TrainingSession trainingSession)
     {
@@ -242,7 +242,7 @@ public class TrainingSessionController : ControllerBase
                 return NotFound("Personal training does not exist");
             }
 
-            if (personalTraining.CoachId != coachId)
+            if (!User.IsInRole("Admin") && personalTraining.CoachId != coachId)
             {
                 return Forbid();
             }
@@ -273,7 +273,7 @@ public class TrainingSessionController : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
-    [Authorize(Roles = "Coach")]
+    [Authorize(Roles = "Coach,Admin")]
     public async Task<IActionResult> Delete(int id)
     {
         try
@@ -300,7 +300,7 @@ public class TrainingSessionController : ControllerBase
                 return NotFound();
             }
 
-            if (personalTraining.CoachId != coachId)
+            if (!User.IsInRole("Admin") && personalTraining.CoachId != coachId)
             {
                 return Forbid();
             }
