@@ -22,7 +22,7 @@ public class TrainingDataRepository : ITrainingDataRepository
 
     public async Task<TrainingData?> GetById(int id)
     {
-        var filter = Builders<TrainingData>.Filter.Eq(t => t.Id, id);
+        FilterDefinition<TrainingData> filter = Builders<TrainingData>.Filter.Eq(t => t.Id, id);
         TrainingData? trainingData = await _collection.Find(filter).FirstOrDefaultAsync();
 
         return trainingData;
@@ -30,7 +30,7 @@ public class TrainingDataRepository : ITrainingDataRepository
 
     public async Task<List<TrainingData>> GetAll()
     {
-        var filter = Builders<TrainingData>.Filter.Empty;
+        FilterDefinition<TrainingData> filter = Builders<TrainingData>.Filter.Empty;
         List<TrainingData> trainingData = await _collection.Find(filter).ToListAsync();
 
         return trainingData;
@@ -54,7 +54,7 @@ public class TrainingDataRepository : ITrainingDataRepository
 
     public async Task<TrainingData?> Update(int id, TrainingData trainingData)
     {
-        var filter = Builders<TrainingData>.Filter.Eq(t => t.Id, id);
+        FilterDefinition<TrainingData> filter = Builders<TrainingData>.Filter.Eq(t => t.Id, id);
         TrainingData? existingTrainingData = await _collection.Find(filter).FirstOrDefaultAsync();
 
         if (existingTrainingData == null)
@@ -75,7 +75,7 @@ public class TrainingDataRepository : ITrainingDataRepository
 
     public async Task<TrainingData?> Delete(int id)
     {
-        var filter = Builders<TrainingData>.Filter.Eq(t => t.Id, id);
+        FilterDefinition<TrainingData> filter = Builders<TrainingData>.Filter.Eq(t => t.Id, id);
         TrainingData? trainingData = await _collection.FindOneAndDeleteAsync(filter);
 
         return trainingData;

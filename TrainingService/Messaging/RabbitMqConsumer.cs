@@ -81,20 +81,30 @@ public class RabbitMqConsumer : BackgroundService
 
                 var userId = userDeletedEvent.UserId;
 
-                var trainingData = await trainingDataRepository.GetAll();
+                var personalTrainings = await personalTrainingRepository.GetAll();
 
-                var userTrainingData = trainingData
+                var userPersonalTrainings = personalTrainings
+                    .Where(pt => pt.MemberId == userId)
+                    .ToList();
+
+                var userPersonalTrainingIds = userPersonalTrainings
+                    .Select(pt => pt.Id)
                     .ToList();
 
                 var trainingSessions = await trainingSessionRepository.GetAll();
 
                 var userTrainingSessions = trainingSessions
+                    .Where(s => userPersonalTrainingIds.Contains(s.PersonalTrainingId))
                     .ToList();
 
-                var personalTrainings = await personalTrainingRepository.GetAll();
+                var userTrainingSessionIds = userTrainingSessions
+                    .Select(s => s.Id)
+                    .ToList();
 
-                var userPersonalTrainings = personalTrainings
-                    .Where(pt => pt.MemberId == userId)
+                var trainingData = await trainingDataRepository.GetAll();
+
+                var userTrainingData = trainingData
+                    .Where(d => userTrainingSessionIds.Contains(d.TrainingSessionId))
                     .ToList();
 
                 foreach (var data in userTrainingData)

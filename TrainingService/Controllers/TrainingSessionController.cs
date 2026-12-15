@@ -23,9 +23,9 @@ public class TrainingSessionController : ControllerBase
         _personalTrainingRepository = personalTrainingRepository;
         _logger = logger;
 
-        var hostName = System.Net.Dns.GetHostName();
-        var ips = System.Net.Dns.GetHostAddresses(hostName);
-        var ipaddr = ips.First().MapToIPv4().ToString();
+        string hostName = System.Net.Dns.GetHostName();
+        System.Net.IPAddress[] ips = System.Net.Dns.GetHostAddresses(hostName);
+        string ipaddr = ips.First().MapToIPv4().ToString();
 
         _logger.LogInformation(
             "TrainingService responding from {IpAddress}", ipaddr);
@@ -34,11 +34,11 @@ public class TrainingSessionController : ControllerBase
     [HttpGet("version")]
     public async Task<Dictionary<string, string>> GetVersion()
     {
-        var properties = new Dictionary<string, string>();
+        Dictionary<string, string> properties = new Dictionary<string, string>();
 
         properties.Add("service", "Training Service");
 
-        var version = FileVersionInfo.GetVersionInfo(
+        string? version = FileVersionInfo.GetVersionInfo(
             typeof(Program).Assembly.Location
         ).ProductVersion;
 
@@ -46,9 +46,9 @@ public class TrainingSessionController : ControllerBase
 
         try
         {
-            var hostName = System.Net.Dns.GetHostName();
-            var ips = await System.Net.Dns.GetHostAddressesAsync(hostName);
-            var ipAddress = ips.First().MapToIPv4().ToString();
+            string hostName = System.Net.Dns.GetHostName();
+            System.Net.IPAddress[] ips = await System.Net.Dns.GetHostAddressesAsync(hostName);
+            string ipAddress = ips.First().MapToIPv4().ToString();
 
             properties.Add("hosted-at-address", ipAddress);
         }
@@ -70,12 +70,12 @@ public class TrainingSessionController : ControllerBase
     {
         try
         {
-            if (!int.TryParse(User.FindFirst("UserId")?.Value, out var userId))
+            if (!int.TryParse(User.FindFirst("UserId")?.Value, out int userId))
             {
                 return Forbid();
             }
 
-            var trainingSession =
+            TrainingSession? trainingSession =
                 await _trainingSessionRepository.GetById(id);
 
             if (trainingSession == null)
@@ -83,7 +83,7 @@ public class TrainingSessionController : ControllerBase
                 return NotFound();
             }
 
-            var personalTraining =
+            PersonalTraining? personalTraining =
                 await _personalTrainingRepository.GetById(
                     trainingSession.PersonalTrainingId);
 
@@ -121,12 +121,12 @@ public class TrainingSessionController : ControllerBase
     {
         try
         {
-            if (!int.TryParse(User.FindFirst("UserId")?.Value, out var userId))
+            if (!int.TryParse(User.FindFirst("UserId")?.Value, out int userId))
             {
                 return Forbid();
             }
 
-            var personalTrainings =
+            List<PersonalTraining> personalTrainings =
                 await _personalTrainingRepository.GetAll();
 
             if (User.IsInRole("Member"))
@@ -142,11 +142,11 @@ public class TrainingSessionController : ControllerBase
                     .ToList();
             }
 
-            var personalTrainingIds = personalTrainings
+            List<int> personalTrainingIds = personalTrainings
                 .Select(p => p.Id)
                 .ToList();
 
-            var trainingSessions =
+            List<TrainingSession> trainingSessions =
                 await _trainingSessionRepository.GetAll();
 
             trainingSessions = trainingSessions
@@ -173,12 +173,12 @@ public class TrainingSessionController : ControllerBase
     {
         try
         {
-            if (!int.TryParse(User.FindFirst("UserId")?.Value, out var coachId))
+            if (!int.TryParse(User.FindFirst("UserId")?.Value, out int coachId))
             {
                 return Forbid();
             }
 
-            var personalTraining =
+            PersonalTraining? personalTraining =
                 await _personalTrainingRepository.GetById(
                     trainingSession.PersonalTrainingId);
 
@@ -192,7 +192,12 @@ public class TrainingSessionController : ControllerBase
                 return Forbid();
             }
 
-            var createdTrainingSession =
+            if (personalTraining.Status != PersonalTraining.PtStatus.Accepted)
+            {
+                return BadRequest("Personal training is not accepted");
+            }
+
+            TrainingSession createdTrainingSession =
                 await _trainingSessionRepository.Create(trainingSession);
 
             _logger.LogInformation(
@@ -217,12 +222,12 @@ public class TrainingSessionController : ControllerBase
         {
             trainingSession.Id = id;
 
-            if (!int.TryParse(User.FindFirst("UserId")?.Value, out var coachId))
+            if (!int.TryParse(User.FindFirst("UserId")?.Value, out int coachId))
             {
                 return Forbid();
             }
 
-            var existingTrainingSession =
+            TrainingSession? existingTrainingSession =
                 await _trainingSessionRepository.GetById(id);
 
             if (existingTrainingSession == null)
@@ -230,7 +235,7 @@ public class TrainingSessionController : ControllerBase
                 return NotFound();
             }
 
-            var personalTraining =
+            PersonalTraining? personalTraining =
                 await _personalTrainingRepository.GetById(
                     existingTrainingSession.PersonalTrainingId);
 
@@ -247,7 +252,7 @@ public class TrainingSessionController : ControllerBase
             trainingSession.PersonalTrainingId =
                 existingTrainingSession.PersonalTrainingId;
 
-            var updatedTrainingSession =
+            TrainingSession? updatedTrainingSession =
                 await _trainingSessionRepository.Update(id, trainingSession);
 
             if (updatedTrainingSession == null)
@@ -275,12 +280,12 @@ public class TrainingSessionController : ControllerBase
     {
         try
         {
-            if (!int.TryParse(User.FindFirst("UserId")?.Value, out var coachId))
+            if (!int.TryParse(User.FindFirst("UserId")?.Value, out int coachId))
             {
                 return Forbid();
             }
 
-            var existingTrainingSession =
+            TrainingSession? existingTrainingSession =
                 await _trainingSessionRepository.GetById(id);
 
             if (existingTrainingSession == null)
@@ -288,7 +293,7 @@ public class TrainingSessionController : ControllerBase
                 return NotFound();
             }
 
-            var personalTraining =
+            PersonalTraining? personalTraining =
                 await _personalTrainingRepository.GetById(
                     existingTrainingSession.PersonalTrainingId);
 
@@ -302,7 +307,7 @@ public class TrainingSessionController : ControllerBase
                 return Forbid();
             }
 
-            var deletedTrainingSession =
+            TrainingSession? deletedTrainingSession =
                 await _trainingSessionRepository.Delete(id);
 
             if (deletedTrainingSession == null)

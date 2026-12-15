@@ -23,7 +23,7 @@ public class PersonalTrainingRepository : IPersonalTrainingRepository
 
     public async Task<PersonalTraining?> GetById(int id)
     {
-        var filter = Builders<PersonalTraining>.Filter.Eq(p => p.Id, id);
+        FilterDefinition<PersonalTraining> filter = Builders<PersonalTraining>.Filter.Eq(p => p.Id, id);
         PersonalTraining? personalTraining = await _collection.Find(filter).FirstOrDefaultAsync();
 
         return personalTraining;
@@ -31,7 +31,7 @@ public class PersonalTrainingRepository : IPersonalTrainingRepository
 
     public async Task<List<PersonalTraining>> GetAll()
     {
-        var filter = Builders<PersonalTraining>.Filter.Empty;
+        FilterDefinition<PersonalTraining> filter = Builders<PersonalTraining>.Filter.Empty;
         List<PersonalTraining> personalTrainings = await _collection.Find(filter).ToListAsync();
 
         return personalTrainings;
@@ -55,7 +55,7 @@ public class PersonalTrainingRepository : IPersonalTrainingRepository
 
     public async Task<PersonalTraining?> Update(int id, PersonalTraining personalTraining)
     {
-        var filter = Builders<PersonalTraining>.Filter.Eq(p => p.Id, id);
+        FilterDefinition<PersonalTraining> filter = Builders<PersonalTraining>.Filter.Eq(p => p.Id, id);
         PersonalTraining? existingPersonalTraining = await _collection.Find(filter).FirstOrDefaultAsync();
 
         if (existingPersonalTraining == null)
@@ -77,7 +77,7 @@ public class PersonalTrainingRepository : IPersonalTrainingRepository
 
     public async Task<PersonalTraining?> Delete(int id)
     {
-        var filter = Builders<PersonalTraining>.Filter.Eq(p => p.Id, id);
+        FilterDefinition<PersonalTraining> filter = Builders<PersonalTraining>.Filter.Eq(p => p.Id, id);
         PersonalTraining? personalTraining = await _collection.FindOneAndDeleteAsync(filter);
 
         return personalTraining;

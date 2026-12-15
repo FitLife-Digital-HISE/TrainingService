@@ -1,6 +1,7 @@
 namespace TrainingService.Models;
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization.Attributes;
+using System.ComponentModel.DataAnnotations;
 
 public class PersonalTraining
 {
@@ -23,6 +24,7 @@ public class PersonalTraining
     
     public int MemberId {get; set;}
     public int CoachId {get; set;}
+    [Range(1, 7)]
     public int DaysPerWeek { get; set; }
     public DateOnly Start { get; set; }
     public DateOnly End { get; set; }
