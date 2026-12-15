@@ -192,11 +192,6 @@ public class TrainingSessionController : ControllerBase
                 return Forbid();
             }
 
-            if (personalTraining.Status != PersonalTraining.PtStatus.Accepted)
-            {
-                return BadRequest("Personal training is not accepted");
-            }
-
             TrainingSession createdTrainingSession =
                 await _trainingSessionRepository.Create(trainingSession);
 

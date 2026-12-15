@@ -23,7 +23,7 @@ public class TrainingSessionRepository : ITrainingSessionRepository
 
     public async Task<TrainingSession?> GetById(int id)
     {
-        FilterDefinition<TrainingSession> filter = Builders<TrainingSession>.Filter.Eq(t => t.Id, id);
+        var filter = Builders<TrainingSession>.Filter.Eq(t => t.Id, id);
         TrainingSession? trainingSession = await _collection.Find(filter).FirstOrDefaultAsync();
 
         return trainingSession;
@@ -31,7 +31,7 @@ public class TrainingSessionRepository : ITrainingSessionRepository
 
     public async Task<List<TrainingSession>> GetAll()
     {
-        FilterDefinition<TrainingSession> filter = Builders<TrainingSession>.Filter.Empty;
+        var filter = Builders<TrainingSession>.Filter.Empty;
         List<TrainingSession> trainingSessions = await _collection.Find(filter).ToListAsync();
 
         return trainingSessions;
@@ -55,7 +55,7 @@ public class TrainingSessionRepository : ITrainingSessionRepository
 
     public async Task<TrainingSession?> Update(int id, TrainingSession trainingSession)
     {
-        FilterDefinition<TrainingSession> filter = Builders<TrainingSession>.Filter.Eq(t => t.Id, id);
+        var filter = Builders<TrainingSession>.Filter.Eq(t => t.Id, id);
         TrainingSession? existingTrainingSession = await _collection.Find(filter).FirstOrDefaultAsync();
 
         if (existingTrainingSession == null)
@@ -74,7 +74,7 @@ public class TrainingSessionRepository : ITrainingSessionRepository
 
     public async Task<TrainingSession?> Delete(int id)
     {
-        FilterDefinition<TrainingSession> filter = Builders<TrainingSession>.Filter.Eq(t => t.Id, id);
+        var filter = Builders<TrainingSession>.Filter.Eq(t => t.Id, id);
         TrainingSession? trainingSession = await _collection.FindOneAndDeleteAsync(filter);
 
         return trainingSession;
