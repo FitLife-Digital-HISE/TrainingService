@@ -36,12 +36,11 @@ public class TrainingDataRepository : ITrainingDataRepository
         return trainingData;
     }
     
-    private static int _nextId = 1;
     public async Task<TrainingData> Create(TrainingData trainingData)
     {
         try
         {
-            trainingData.Id = _nextId++;
+            trainingData.Id = Random.Shared.Next(1, int.MaxValue);
             await _collection.InsertOneAsync(trainingData);
             return trainingData;
         }

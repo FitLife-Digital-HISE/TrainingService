@@ -37,12 +37,11 @@ public class PersonalTrainingRepository : IPersonalTrainingRepository
         return personalTrainings;
     }
     
-    private static int _nextId = 1;
     public async Task<PersonalTraining> Create(PersonalTraining personalTraining)
     {
         try
         {
-            personalTraining.Id = _nextId++;
+            personalTraining.Id = Random.Shared.Next(1, int.MaxValue);
             await _collection.InsertOneAsync(personalTraining);
             return personalTraining;
         }
