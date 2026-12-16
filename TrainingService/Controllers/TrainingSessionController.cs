@@ -167,13 +167,13 @@ public class TrainingSessionController : ControllerBase
     }
 
     [HttpPost]
-    [Authorize(Roles = "Coach,Admin")]
+    [Authorize(Roles = "Coach,Member,Admin")]
     public async Task<ActionResult<TrainingSession>> Create(
         TrainingSession trainingSession)
     {
         try
         {
-            if (!int.TryParse(User.FindFirst("UserId")?.Value, out int coachId))
+            if (!int.TryParse(User.FindFirst("UserId")?.Value, out int userId))
             {
                 return Forbid();
             }
@@ -187,7 +187,12 @@ public class TrainingSessionController : ControllerBase
                 return NotFound("Personal training does not exist");
             }
 
-            if (!User.IsInRole("Admin") && personalTraining.CoachId != coachId)
+            if (User.IsInRole("Coach") && personalTraining.CoachId != userId)
+            {
+                return Forbid();
+            }
+
+            if (User.IsInRole("Member") && personalTraining.MemberId != userId)
             {
                 return Forbid();
             }
